@@ -1,0 +1,39 @@
+{
+  "name": "ziswaf-digital-office",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "ZISWAF CTARSA Foundation — Digital Office 2.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.ts",
+    "check": "npm run test && npm run build"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+    "@tiptap/extension-text-align": "3.35.3",
+    "@tiptap/extension-text-style": "3.35.3",
+    "@tiptap/react": "3.35.3",
+    "@tiptap/starter-kit": "3.35.3",
+    "docx": "9.18.0",
+    "jspdf": "4.2.1",
+    "lucide-react": "1.94.0",
+    "pdfjs-dist": "6.5.438",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "7.1.2",
+    "vite": "8.4.4"
+  }
+}

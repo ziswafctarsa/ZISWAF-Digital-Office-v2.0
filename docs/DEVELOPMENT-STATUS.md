@@ -1,0 +1,50 @@
+# Status pengembangan dan gerbang persetujuan
+
+Pembaruan: 21 Desember 2026. Acuan utama: [roadmap produksi yang diberikan pemilik](ROADMAP.md).
+
+| Tahap | Status aktual | Bukti / syarat berikut |
+| --- | --- | --- |
+| 00 | Fondasi historis dipulihkan | Scope, PRD revisi 1.4, dan keputusan workflow akan divalidasi saat dibutuhkan. |
+| 01–01.5 | Prototype disetujui pemilik untuk checkpoint GitHub | [Audit 01.5](STAGE-01.5.md), 22 tes lulus, build lulus, browser desktop/tablet/mobile terverifikasi. |
+| 02 | Persiapan | Pemilik akan deploy preview melalui Vercel ZISWAF CTARSA dan menghubungkan organisasi Supabase ZISWAF CTARSA. Implementasi schema, Auth, RLS, master data dan tes negatif menunggu pekerjaan tahap berikutnya. |
+| 03 | Belum dimulai | Lima register, CRUD, disposisi dasar, pencarian, approval, penomoran sintetis/atomik dan uji konkurensi. |
+| 04 | Belum dimulai | Drive privat, folder tahunan WIB, upload 50 MB/file, template resmi, PDF A4 dan Sat-set PDF. |
+| 05 | Belum dimulai | Dashboard operasional, notifikasi, laporan/ekspor, audit, backup dan restore. |
+| 06 | Belum dimulai | Dry-run migrasi dua workbook, rekonsiliasi, verifikasi Drive, UAT dan rollback. |
+| 07 | Belum dimulai | Persetujuan go-live, freeze/delta, deployment, smoke test, monitoring dan rollback. |
+| 08 | Prototype sebagian di 01; backend belum dimulai | Disposisi bertingkat, tugas, agenda, rapat/notulen, kontak, kontrak dan proposal, dengan review per modul. |
+| 09 | Opsional | Business case, privasi, biaya dan vendor disetujui dahulu. |
+
+## Keputusan dari handover terbaru
+
+- Repository tujuan: ziswafctarsa/ZISWAF-Digital-Office-v2.0, publik, akses WRITE terverifikasi. Hanya source aman serta data sintetis.
+- Hosting yang dipilih: Vercel milik ZISWAF CTARSA. Ini memperbarui usulan Netlify di roadmap awal.
+- Lima tampilan register tetap mengacu pada roadmap: Masuk, Keluar (SK/SIP), Direktur, Kontraktual, Proposal. Perlakuan Surat Tugas dan Surat Keputusan sebagai tipe/template atau register mandiri perlu penyelarasan dengan PRD sebelum implementasi data.
+- Aplikasi lama tetap aktif. Nomor historis dipertahankan, nomor resmi baru mengikuti persetujuan SOP dan hasil rekonsiliasi dua workbook.
+- Backend, data produksi, perubahan akses Drive, migrasi dan go-live mengikuti gerbang persetujuan di roadmap.
+
+## Siklus kerja
+
+1. Tentukan tahap aktif dan kriteria penerimaan berdasarkan roadmap.
+2. Implementasikan scope, catat keputusan terbuka dan perbarui changelog.
+3. Jalankan pengujian yang relevan dan demo hasil untuk pemilik.
+4. Perbaiki temuan, minta keputusan review dan buat checkpoint kode setelah persetujuan.
+5. Perbarui status tahap dan lanjut sesuai urutan.
+
+## Berikutnya
+
+Review prototype 01.5 di http://127.0.0.1:5173/. Setelah persetujuan, commit dan push checkpoint, lalu siapkan tahap 02. PRD revisi 1.4 dirujuk oleh roadmap dan masih dibutuhkan sebagai referensi rinci sebelum menetapkan schema dan workflow resmi.
+
+### Pembaruan keputusan pemilik — klasifikasi surat
+- Jenis direktur: SK Direktur; instruksi tidak menjadi jenis tersendiri.
+- Jenis kontraktual aktif: PPP (Perjanjian Pelaksanaan Program) dan SPK. MoU dihapus dari pilihan baru.
+- Memo Internal ditambahkan sebagai jenis Surat Keluar untuk prototype (perlu penyelarasan lokasi register final dengan pemilik saat validasi PRD).
+- Format Surat Tugas, SK Direktur, PPP, SPK dan Memo Internal diselaraskan dengan contoh dokumen yang diberikan; 13 jenis lain masih format contoh sampai sumber resmi tersedia.
+
+### Checkpoint persiapan Tahap 02
+- Undangan Rapat disesuaikan dari referensi terbaru. Total enam jenis memiliki contoh historis; 12 template umum masih dapat diperhalus secara bertahap.
+- Rencana kerja Tahap 02 berada di [STAGE-02-PLAN.md](STAGE-02-PLAN.md). Gerbang persetujuan frontend dan checkpoint GitHub tetap dicatat.
+
+### Persetujuan checkpoint Tahap 01.5
+- Pemilik menyetujui lanjut Tahap 02 dan meminta checkpoint GitHub terlebih dahulu. Deployment Vercel akan dilakukan oleh pemilik pada akun ZISWAF CTARSA.
+- Build publik memakai nomor bukti setor DEMO. Urutan aktual berada dalam file konfigurasi lokal yang diabaikan Git.

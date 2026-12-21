@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+.netlify/
+.env
+.env.*
+!.env.example
+*.local
+*.log
+.DS_Store
+*.pem
+*.key
+*service-account*.json
+*.xlsx
+*.csv
+/private/
