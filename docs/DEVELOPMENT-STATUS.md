@@ -6,7 +6,7 @@ Pembaruan: 21 Desember 2026. Acuan utama: [roadmap produksi yang diberikan pemil
 | --- | --- | --- |
 | 00 | Fondasi historis dipulihkan | Scope, PRD revisi 1.4, dan keputusan workflow akan divalidasi saat dibutuhkan. |
 | 01–01.5 | Prototype disetujui pemilik untuk checkpoint GitHub | [Audit 01.5](STAGE-01.5.md), 22 tes lulus, build lulus, browser desktop/tablet/mobile terverifikasi. |
-| 02 | Persiapan | Pemilik akan deploy preview melalui Vercel ZISWAF CTARSA dan menghubungkan organisasi Supabase ZISWAF CTARSA. Implementasi schema, Auth, RLS, master data dan tes negatif menunggu pekerjaan tahap berikutnya. |
+| 02 | Fondasi cloud terpasang; verifikasi akhir | 14 tabel public dengan RLS, master data, 5 dokumen DEMO, admin dan audit telah dibuat; pengujian role di cloud lulus. Preview Vercel dan login akhir sedang diverifikasi. Lihat [Tahap 02](STAGE-02.md). |
 | 03 | Belum dimulai | Lima register, CRUD, disposisi dasar, pencarian, approval, penomoran sintetis/atomik dan uji konkurensi. |
 | 04 | Belum dimulai | Drive privat, folder tahunan WIB, upload 50 MB/file, template resmi, PDF A4 dan Sat-set PDF. |
 | 05 | Belum dimulai | Dashboard operasional, notifikasi, laporan/ekspor, audit, backup dan restore. |

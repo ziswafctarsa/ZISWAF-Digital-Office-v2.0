@@ -14,3 +14,7 @@ coverage/
 *.xlsx
 *.csv
 /private/
+
+dist-staging/
+supabase/.temp/
+supabase/.branches/

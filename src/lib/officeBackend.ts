@@ -1,0 +1,29 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+
+export type OfficeRole='administrator'|'secretariat'|'staff'|'leadership'|'reviewer'
+export type OfficeProfile={id:string;display_name:string;role_id:OfficeRole;division_id:string;active:boolean}
+export const officeRoleLabels:Record<OfficeRole,string>={administrator:'Administrator',secretariat:'Sekretariat',staff:'Staf',leadership:'Pimpinan',reviewer:'Pemeriksa'}
+export type OfficeCategory={id:string;label:string;number_family:string}
+export type OfficeType={category_id:string;code:string;label:string;active:boolean}
+export type OfficeDocument={id:string;category_id:string;type_code:string;number:string|null;subject:string;party:string;document_date:string;status:string;classification:string;note:string;expires_on:string|null}
+export const officeStatusLabels:Record<string,string>={draft:'Draft',pending:'Menunggu persetujuan',approved:'Disetujui',rejected:'Ditolak',archived:'Diarsipkan'}
+
+export function createOfficeClient(url:string|undefined,key:string|undefined):SupabaseClient|null{
+ if(!url||!key)return null
+ try{
+  const parsed=new URL(url)
+  const validHost=parsed.protocol==='https:'&&parsed.hostname.endsWith('.supabase.co')||parsed.protocol==='http:'&&['127.0.0.1','localhost'].includes(parsed.hostname)
+  if(!validHost||!key.startsWith('sb_publishable_'))return null
+  return createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'ziswaf-stage02-auth'}})
+ }catch{return null}
+}
+export const officeClient=createOfficeClient(import.meta.env?.VITE_SUPABASE_URL, import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY)
+
+export async function getOfficeData(client:SupabaseClient,signal:AbortSignal){
+ const categoryQuery=client.from('document_categories').select('id,label,number_family').abortSignal(signal)
+ const typeQuery=client.from('document_types').select('category_id,code,label,active').abortSignal(signal)
+ const documentQuery=client.from('documents').select('id,category_id,type_code,number,subject,party,document_date,status,classification,note,expires_on').order('document_date',{ascending:false}).order('id').abortSignal(signal)
+ const [categories,types,documents]=await Promise.all([categoryQuery,typeQuery,documentQuery.range(0,999)])
+ if(categories.error||types.error||documents.error)throw Error('Data staging belum dapat dibaca. Periksa koneksi dan hak akses.')
+ return {categories:(categories.data||[]) as OfficeCategory[],types:(types.data||[]) as OfficeType[],documents:(documents.data||[]) as OfficeDocument[]}
+}
