@@ -19,7 +19,7 @@ test('Stage 04 folder claim, metadata privilege, 50 MB, version and restore',asy
  const db=new PGlite()
  try{
   await db.exec("create role anon; create role authenticated; create role service_role; create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$; grant usage on schema auth to anon,authenticated; grant execute on function auth.uid() to anon,authenticated;")
-  for(const f of ['20261221104721_stage02_foundation.sql','20261222103000_stage03_correspondence.sql','20261222104500_stage03_demo_seed_cleanup.sql','20261222120000_stage04_attachments.sql'])await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'))
+  for(const f of ['20261221104721_stage02_foundation.sql','20261222103000_stage03_correspondence.sql','20261222104500_stage03_demo_seed_cleanup.sql','20261222120000_stage04_attachments.sql','20261222160000_stage05_operations.sql'])await db.exec(await readFile(new URL('../supabase/migrations/'+f,import.meta.url),'utf8'))
   const actor='00000000-0000-4000-8000-000000000001',doc='10000000-0000-4000-8000-000000000001',one='20000000-0000-4000-8000-000000000001',two='20000000-0000-4000-8000-000000000002',three='20000000-0000-4000-8000-000000000003'
   await db.query('insert into auth.users values($1)',[actor])
   await db.query("insert into public.profiles(id,display_name,role_id,division_id,active) select $1,'Demo','administrator',id,true from public.divisions limit 1",[actor])
@@ -48,6 +48,15 @@ test('Stage 04 folder claim, metadata privilege, 50 MB, version and restore',asy
   await assert.rejects(db.query('select * from office_private.attachment_objects'),/permission denied/)
   await db.query("select public.office_document_action($1,0,'submit')",[doc])
   assert.equal((await db.query<{ok:boolean}>('select public.office_attachment_gate($1,true) ok',[doc])).rows[0].ok,false)
+  const backup=(await db.query<{id:string}>('select public.office_backup_create() id')).rows[0].id
+  const verified=(await db.query<{counts:Record<string,number>}>('select public.office_backup_verify($1) counts',[backup])).rows[0].counts
+  assert.equal(verified['public.documents'],1);assert.equal(verified['public.attachments'],2)
+  assert.ok((await db.query<{verified_at:string}>('select verified_at from public.office_backup_list() where id=$1',[backup])).rows[0].verified_at)
+  await assert.rejects(db.query('delete from public.audit_events'),/permission denied/)
+  await assert.rejects(db.query('select * from office_private.metadata_backups'),/permission denied/)
+  await db.exec('reset role');await db.query("update public.profiles set role_id='staff' where id=$1",[actor]);await db.exec('set role authenticated')
+  await assert.rejects(db.query('select public.office_backup_create()'),/Akses administrator/)
+  await assert.rejects(db.query('select public.office_backup_verify($1)',[backup]),/Akses administrator/)
  }finally{await db.close()}
 })
 
@@ -73,3 +82,5 @@ test('Gateway uses one provider folder ID across concurrent creation and WIB yea
  }) as typeof fetch
  try{const ids=await Promise.all([ensureFolder(db,'synthetic','year:outgoing:2027','2027','parent'),ensureFolder(db,'synthetic','year:outgoing:2027','2027','parent')]);assert.equal(ids[0],ids[1]);assert.equal(creates,1)}finally{globalThis.fetch=original}
 })
+
+

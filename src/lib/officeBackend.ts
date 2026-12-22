@@ -22,9 +22,17 @@ export const officeClient=createOfficeClient(import.meta.env?.VITE_SUPABASE_URL,
 export async function getOfficeData(client:SupabaseClient,signal:AbortSignal){
  const categoryQuery=client.from('document_categories').select('id,label,number_family').abortSignal(signal)
  const typeQuery=client.from('document_types').select('category_id,code,label,active').abortSignal(signal)
- const documentQuery=client.from('documents').select('id,category_id,type_code,number,subject,party,document_date,status,classification,note,expires_on,created_by,revision,archived_previous_status,template_id,draft_content').order('document_date',{ascending:false}).order('id').abortSignal(signal)
- const [categories,types,documents]=await Promise.all([categoryQuery,typeQuery,documentQuery.range(0,999)])
- if(categories.error||types.error||documents.error)throw Error('Data staging belum dapat dibaca. Periksa koneksi dan hak akses.')
- return {categories:(categories.data||[]) as OfficeCategory[],types:(types.data||[]) as OfficeType[],documents:(documents.data||[]) as OfficeDocument[]}
+ const documentQuery=()=>client.from('documents').select('id,category_id,type_code,number,subject,party,document_date,status,classification,note,expires_on,created_by,revision,archived_previous_status,template_id,draft_content').order('document_date',{ascending:false}).order('id').abortSignal(signal)
+ const [categories,types]=await Promise.all([categoryQuery,typeQuery])
+ if(categories.error||types.error)throw Error('Data staging belum dapat dibaca.')
+ const documents:OfficeDocument[]=[]
+ for(let offset=0;;offset+=1000){
+  const result=await documentQuery().range(offset,offset+999)
+  if(result.error)throw result.error
+  documents.push(...(result.data||[]) as OfficeDocument[])
+  if((result.data||[]).length<1000)break
+ }
+ return {categories:(categories.data||[]) as OfficeCategory[],types:(types.data||[]) as OfficeType[],documents}
 }
+
 

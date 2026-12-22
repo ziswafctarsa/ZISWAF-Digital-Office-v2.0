@@ -63,3 +63,6 @@ Review prototype 01.5 di http://127.0.0.1:5173/. Setelah persetujuan, commit dan
 - Google Drive akun kantor terhubung ke preview staging. Lima kategori dan subfolder 2026 ada; 11 ID unik tanpa duplikasi.
 - Uji unggah jamak, PDF preview, versi, arsip dan restore berhasil. File 50.000.001 byte ditolak dan 50.000.000 byte berhasil diunggah termasuk reload/resume; metadata tidak duplikat. Pengujian otorisasi pengguna tanpa profil lulus, 27 tes otomatis lulus.
 - Tahap 04 siap review staging; variabel server hanya pada Preview branch. Job kalender tahunan khusus staging masih belum disetel; folder tahun otomatis pada login admin pertama dan fallback unggah. Detail di [STAGE-04.md](STAGE-04.md).
+
+### Tahap 05 — Operasional
+- Dashboard, notifikasi, laporan CSV, audit dan backup metadata/restore drill tersedia. Migrasi staging sukses, 27 tes dan build lulus. Detail [STAGE-05.md](STAGE-05.md).
