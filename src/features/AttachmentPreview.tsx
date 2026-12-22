@@ -73,7 +73,7 @@ function TextPreview({file}:{file:File}){
  return <><pre className="attachment-text">{text}</pre>{file.size>1024*1024&&<p className="attachment-loading">Pratinjau menampilkan 1 MB pertama. Unduh file untuk membaca seluruh isi.</p>}</>
 }
 
-export function AttachmentPreview({name,file,onClose}:{name:string;file?:File;onClose:()=>void}){
+export function AttachmentPreview({name,file,onClose,persisted=false}:{name:string;file?:File;onClose:()=>void;persisted?:boolean}){
  const [url,setUrl]=useState('')
  const [imageError,setImageError]=useState(false)
  useEffect(()=>{
@@ -92,7 +92,8 @@ export function AttachmentPreview({name,file,onClose}:{name:string;file?:File;on
   {kind==='pdf'&&<PdfPreview file={file}/>}
   {kind==='text'&&<TextPreview file={file}/>}
   {kind==='download'&&<div className="empty"><FileText size={48}/><h3>Format ini perlu dibuka dengan aplikasi yang sesuai</h3><p>Unduh file asli untuk melihat isinya.</p></div>}
-  <div className="attachment-preview-footer"><small>File tersedia selama sesi lokal aplikasi.</small><button className="secondary" onClick={onClose}>Tutup</button></div>
+  <div className="attachment-preview-footer"><small>{persisted?"File tersimpan dalam arsip privat.":"File tersedia selama sesi lokal aplikasi."}</small><button className="secondary" onClick={onClose}>Tutup</button></div>
  </div>
 }
+
 

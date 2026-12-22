@@ -56,3 +56,5 @@ Review prototype 01.5 di http://127.0.0.1:5173/. Setelah persetujuan, commit dan
 - Migrasi dan smoke test transaksi rollback berhasil pada Supabase staging. Uji lokal mencakup akses tanpa izin, revisi basi, persetujuan berulang, sequence unik, disposisi dan restore.
 - Preview staging commit ba799e1 aktif dan login berhasil. Uji UI membuat undangan A4, menyimpan draf, menerbitkan DEMO-03.001, menyelesaikan disposisi dan mengarsipkan dokumen. Dua sesi browser mengajukan persetujuan bersamaan dan menghasilkan DEMO-03.002 serta DEMO-03.003 tanpa duplikasi. Ketiga dokumen uji diarsipkan. Nomor resmi dan saldo awal register menunggu rekonsiliasi sumber serta persetujuan pemilik; review Tahap 03 masih diperlukan.
 
+
+- Pemilik menyetujui Tahap 03 dan meminta Tahap 04 termasuk lima folder DEMO dan lima alat Sat-set PDF. Implementasi dan status aktivasi ada di [STAGE-04.md](STAGE-04.md).
