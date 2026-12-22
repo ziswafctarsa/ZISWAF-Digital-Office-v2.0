@@ -52,9 +52,19 @@ test('Stage 04 folder claim, metadata privilege, 50 MB, version and restore',asy
   const verified=(await db.query<{counts:Record<string,number>}>('select public.office_backup_verify($1) counts',[backup])).rows[0].counts
   assert.equal(verified['public.documents'],1);assert.equal(verified['public.attachments'],2)
   assert.ok((await db.query<{verified_at:string}>('select verified_at from public.office_backup_list() where id=$1',[backup])).rows[0].verified_at)
+  await db.exec('reset role')
+  await db.exec(await readFile(new URL('../supabase/migrations/20261222170000_stage06_sources.sql',import.meta.url),'utf8'))
+  await db.exec('set role authenticated')
+  await db.query("select public.office_legacy_source_save('director','demo_folder_123')")
+  assert.equal((await db.query<{folder_id:string}>("select folder_id from public.office_legacy_sources() where category_id='director'")).rows[0].folder_id,'demo_folder_123')
+  await assert.rejects(db.query('select * from office_private.legacy_drive_sources'),/permission denied/)
+  await db.query('select public.office_backup_verify($1)',[backup])
+  const nextBackup=(await db.query<{id:string}>('select public.office_backup_create() id')).rows[0].id
+  assert.equal((await db.query<{counts:Record<string,number>}>('select public.office_backup_verify($1) counts',[nextBackup])).rows[0].counts['office_private.legacy_drive_sources'],1)
   await assert.rejects(db.query('delete from public.audit_events'),/permission denied/)
   await assert.rejects(db.query('select * from office_private.metadata_backups'),/permission denied/)
   await db.exec('reset role');await db.query("update public.profiles set role_id='staff' where id=$1",[actor]);await db.exec('set role authenticated')
+  await assert.rejects(db.query('select public.office_legacy_sources()'),/Akses administrator/)
   await assert.rejects(db.query('select public.office_backup_create()'),/Akses administrator/)
   await assert.rejects(db.query('select public.office_backup_verify($1)',[backup]),/Akses administrator/)
  }finally{await db.close()}
@@ -82,5 +92,6 @@ test('Gateway uses one provider folder ID across concurrent creation and WIB yea
  }) as typeof fetch
  try{const ids=await Promise.all([ensureFolder(db,'synthetic','year:outgoing:2027','2027','parent'),ensureFolder(db,'synthetic','year:outgoing:2027','2027','parent')]);assert.equal(ids[0],ids[1]);assert.equal(creates,1)}finally{globalThis.fetch=original}
 })
+
 
 

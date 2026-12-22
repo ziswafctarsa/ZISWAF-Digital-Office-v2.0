@@ -121,6 +121,18 @@ export default async function handler(req,res){
    must(profile.role_id==='administrator',403,'Akses administrator diperlukan')
    return res.json({year:await ensureAll(service,await driveToken(c,service))})
   }
+  if(action==='verify-migration'){
+   must(profile.role_id==='administrator',403,'Akses administrator diperlukan')
+   must(Array.isArray(body.ids)&&body.ids.length>0&&body.ids.length<=20&&body.ids.every(id=>typeof id==='string'&&/^[\w-]{10,150}$/.test(id)),400,'Daftar ID Drive tidak valid')
+   const token=await driveToken(c,service),items={}
+   for(const id of new Set(body.ids)){
+    const response=await google(token,driveBase+'/files/'+encodeURIComponent(id)+'?fields=id,trashed,mimeType&supportsAllDrives=true')
+    if(response.ok){const item=await response.json();items[id]=item.trashed||item.mimeType===folderMime?'unavailable':'verified'}
+    else if(response.status===403||response.status===404)items[id]='unverified'
+    else throw new HttpError(502,'Verifikasi Drive belum dapat diselesaikan')
+   }
+   return res.json({items})
+  }
   const doc=uuid(body.document),id=uuid(body.id)
   const record=await authorizeDocument(user,doc,!['download'].includes(action))
   if(action==='pending')return res.json({items:await rpc(service,'office_drive_pending',{p_document:doc,p_actor:actor})});
@@ -161,5 +173,6 @@ export default async function handler(req,res){
  }catch(error){const status=error instanceof HttpError?error.status:500;return res.status(status).json({error:error instanceof HttpError?error.message:'Layanan dokumen mengalami gangguan'})}
 }
 export {yearWib,ensureFolder,offsetFrom,sessionUrl}
+
 
 
