@@ -1,6 +1,6 @@
 # Tahap 02 — implementasi foundation
 
-Acuan: ROADMAP.md dan STAGE-02-PLAN.md. Checkpoint UI Tahap 01.5 telah dipublikasikan dan pemilik melaporkan deployment Vercel telah dilakukan. Proyek Supabase staging terpisah dibuat pada organisasi ZISWAF CTARSA (Free, Singapore), berstatus Healthy. Konektor Codex masih menunjuk akun pribadi; browser SQL Editor mengalami timeout. Migrasi cloud berhasil melalui SQL Editor dashboard organisasi ZISWAF. Proyek memiliki 14 dari 14 tabel public dengan RLS aktif, 5 kategori dan 18 template. Administrator pertama diprovisikan melalui Supabase Auth; 5 dokumen sintetis dan 5 audit tersimpan; akses signup publik dan anonymous dinonaktifkan.
+Acuan: ROADMAP.md dan STAGE-02-PLAN.md. Checkpoint UI Tahap 01.5 telah dipublikasikan dan pemilik melaporkan deployment Vercel telah dilakukan. Proyek Supabase staging terpisah dibuat pada organisasi ZISWAF CTARSA (Free, Singapore), berstatus Healthy. Konektor Codex masih menunjuk akun pribadi; pengelolaan cloud dilakukan melalui dashboard akun organisasi yang benar. Migrasi cloud berhasil melalui SQL Editor dashboard organisasi ZISWAF. Proyek memiliki 14 dari 14 tabel public dengan RLS aktif, 5 kategori dan 18 template. Administrator pertama diprovisikan melalui Supabase Auth; 5 dokumen sintetis dan 5 audit tersimpan; akses signup publik dan anonymous dinonaktifkan.
 
 ## Hasil lokal
 - Supabase JS 2.120.1, PGlite 0.6.3, migration PostgreSQL reproducible yang dibuat menggunakan Supabase CLI. RLS aktif pada 14 tabel public, eksplisit GRANT SELECT hanya kepada authenticated, dan provider object metadata dalam schema privat. Anon dan profil nonaktif tidak dapat membaca data. Penomoran staging hanya menerima DEMO.
@@ -21,7 +21,7 @@ Profil/role tidak dapat diedit sendiri. Pemeriksa dapat membaca jejak audit doku
 ## Uji verifikasi
 - `npm run check`: 23 tes lulus, TypeScript dan Vite build lulus. PGlite menjalankan migration PostgreSQL dari kosong dan mengecek anon, tanpa profil, profil nonaktif, lintas divisi, akses eksplisit, metadata lampiran, proteksi peran/status/audit, batas 50 MB, nomor non-DEMO, dan receipt privat.
 - `npm run build:staging`: lulus. Browser lokal menolak akses tanpa konfigurasi Supabase, dan prototype lokal dapat dibuka kembali.
-- Belum teruji terhadap API/Auth Supabase staging nyata: perlu menerapkan migration, mengundang admin resmi via Auth, memuat seed fiktif, mengatur URL redirect dan key publishable, menjalankan tes role/negative langsung, serta review UI/login.
+- Uji staging cloud: migration, provisioning administrator, seed sintetis, RLS role dan larangan direct API lulus. Pembacaan anonim terhadap documents, profiles, document_categories dan zakat_receipts ditolak HTTP 401. Halaman login dan pengiriman permintaan reset kata sandi pada preview online terverifikasi. Login positif administrator menunggu pemilik menetapkan kata sandinya.
 
 ## Langkah penerapan setelah akses pulih
 1. Verifikasi proyek dan organisasi sebelum menjalankan migration. Gunakan `supabase/migrations/*_stage02_foundation.sql` melalui CLI migration push atau mekanisme migration resmi. Jangan menjalankannya dua kali.
@@ -35,3 +35,10 @@ Profil/role tidak dapat diedit sendiri. Pemeriksa dapat membaca jejak audit doku
 - Migration diterapkan melalui SQL Editor karena konektor masih menggunakan akun lama. Verifikasi langsung role dan privilege PostgreSQL dengan transaksi rollback berhasil: akses anon, tanpa profil, staf antar divisi, dokumen terbatas, profil sendiri, admin, proteksi update, dan audit. Data uji dalam transaksi dibersihkan dengan rollback.
 - Callback lokal diizinkan sebagai Site URL dan Redirect URL staging sementara; publishable key hanya dikonfigurasi di lingkungan lokal/preview.
 - Branch stage-02-foundation menyiapkan preview Vercel dengan build staging yang gagal tertutup bila konfigurasi tidak lengkap. Main/production Tahap 01.5 tidak dipromosikan otomatis.
+
+## Preview Vercel 22 Desember 2026
+- Preview branch stage-02-foundation berhasil redeploy dengan tiga environment variable scoped ke branch. Deployment preview Ready, commit foundation 3d3fc47. URL stabil: https://ziswaf-digital-office-v20-git-stage-02-foundation-ziswafctarsa.vercel.app/.
+- Site URL dan redirect untuk preview ditetapkan pada Supabase Auth; redirect localhost tetap tersedia. Form login terbuka tanpa pesan konfigurasi; reset password diminta dari preview.
+- Production main tetap pada checkpoint Tahap 01.5. UAT login administrator masih menunggu password pemilik.
+
+- Pemilik mengonfirmasi login administrator berhasil pada 22 Desember 2026 dan menyetujui mulai Tahap 03.

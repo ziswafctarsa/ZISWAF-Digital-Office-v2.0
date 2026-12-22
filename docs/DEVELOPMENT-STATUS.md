@@ -6,7 +6,7 @@ Pembaruan: 21 Desember 2026. Acuan utama: [roadmap produksi yang diberikan pemil
 | --- | --- | --- |
 | 00 | Fondasi historis dipulihkan | Scope, PRD revisi 1.4, dan keputusan workflow akan divalidasi saat dibutuhkan. |
 | 01–01.5 | Prototype disetujui pemilik untuk checkpoint GitHub | [Audit 01.5](STAGE-01.5.md), 22 tes lulus, build lulus, browser desktop/tablet/mobile terverifikasi. |
-| 02 | Fondasi cloud terpasang; verifikasi akhir | 14 tabel public dengan RLS, master data, 5 dokumen DEMO, admin dan audit telah dibuat; pengujian role di cloud lulus. Preview Vercel dan login akhir sedang diverifikasi. Lihat [Tahap 02](STAGE-02.md). |
+| 02 | Fondasi cloud terpasang; verifikasi akhir | 14 tabel public dengan RLS, master data, 5 dokumen DEMO, admin dan audit telah dibuat; pengujian role di cloud lulus. Preview Vercel Ready, akses anonim API ditolak, UI login terverifikasi; menunggu pemilik menyelesaikan login positif administrator. Lihat [Tahap 02](STAGE-02.md). |
 | 03 | Belum dimulai | Lima register, CRUD, disposisi dasar, pencarian, approval, penomoran sintetis/atomik dan uji konkurensi. |
 | 04 | Belum dimulai | Drive privat, folder tahunan WIB, upload 50 MB/file, template resmi, PDF A4 dan Sat-set PDF. |
 | 05 | Belum dimulai | Dashboard operasional, notifikasi, laporan/ekspor, audit, backup dan restore. |
@@ -48,3 +48,10 @@ Review prototype 01.5 di http://127.0.0.1:5173/. Setelah persetujuan, commit dan
 ### Persetujuan checkpoint Tahap 01.5
 - Pemilik menyetujui lanjut Tahap 02 dan meminta checkpoint GitHub terlebih dahulu. Deployment Vercel akan dilakukan oleh pemilik pada akun ZISWAF CTARSA.
 - Build publik memakai nomor bukti setor DEMO. Urutan aktual berada dalam file konfigurasi lokal yang diabaikan Git.
+
+### Tahap 03 — Persuratan inti
+- Pemilik mengonfirmasi login administrator Tahap 02 berhasil dan menyetujui Tahap 03 pada 22 Desember 2026.
+- Lima register kini mendukung pencarian, filter status, draf, edit, archive/restore, submit/approve/reject, disposisi, editor A4 dan ekspor Word/PDF berbasis draf template.
+- Mutasi dijalankan melalui RPC PostgreSQL dengan pengecekan profil, cakupan dokumen, revisi dan status. Counter privat per keluarga/tahun menghasilkan nomor DEMO saat persetujuan.
+- Migrasi dan smoke test transaksi rollback berhasil pada Supabase staging. Uji lokal mencakup akses tanpa izin, revisi basi, persetujuan berulang, sequence unik, disposisi dan restore.
+- Nomor resmi, saldo awal register dan uji konkurensi multi-session cloud masih menunggu rekonsiliasi sumber serta verifikasi. Preview staging siap untuk review setelah deployment berhasil.

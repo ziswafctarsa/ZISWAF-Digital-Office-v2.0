@@ -8,3 +8,11 @@
 .office-category-grid{margin:0 0 18px}.office-staging .sidebar-bottom .text-btn{margin-top:10px}.office-staging .workspace{min-width:0}
 .office-staging .page-heading>div{min-width:0}.office-staging .page-heading h1{overflow-wrap:anywhere}
 @media(max-width:960px){.office-staging .sidebar.show{transform:translateX(0);display:flex}.office-staging .mobile-only{display:inline-flex}.office-staging .mobile-scrim{display:block;position:fixed;inset:0;border:0;background:#172b4d66;z-index:29}.office-staging .workspace{margin-left:0}.office-staging .office-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stage03-dialog label{display:grid;gap:6px;margin:10px 0;font-weight:600;font-size:13px}
+.stage03-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.stage03-dialog input,.stage03-dialog select,.stage03-dialog textarea{width:100%;min-width:0}
+.stage03-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.stage03-disposition{padding:12px;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+.stage03-dialog{overflow:auto;max-height:75dvh}
+@media(max-width:600px){.stage03-fields{grid-template-columns:1fr}}
+.stage03-composer{width:min(96vw,1400px)!important;max-width:none!important}.stage03-composer .stage03-dialog{max-height:85dvh}
