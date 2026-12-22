@@ -28,3 +28,11 @@ test('legacy register tabs map headers without a register column',()=>{
  assert.equal(sheet.defaultCategory,'outgoing');assert.equal(sheet.mapping.attachment,7)
  const result=reconcile([sheet],categories,types,[]);assert.equal(result.rows[0].outcome,'ready');assert.equal(result.rows[0].driveId,'abcdefghijk')
 })
+test('legacy PKS uses approved PPP mapping and preserves anomalous dates and source row identity',()=>{
+ const sheet=parseSheet('SuratKontraktual','id,jenis,nomor,tanggal,perihal,pihak\n\nA,PKS,04.001/DEMO,2026-12-22,Kerja sama,Mitra\nB,PKS,04.002/DEMO,1905-12-22,Kerja sama,Mitra\n')
+ const cats=[{id:'contract',label:'Surat Kontraktual',number_family:'04'}]
+ const typs=[{category_id:'contract',code:'ppp',label:'PPP',active:true}]
+ const rows=reconcile([sheet],cats,typs,[]).rows
+ assert.equal(rows[0].type,'ppp');assert.equal(rows[0].sourceType,'PKS');assert.equal(rows[0].row,3);assert.equal(rows[0].sourceId,'A');assert.equal(rows[0].outcome,'ready')
+ assert.equal(rows[1].rawDate,'1905-12-22');assert.equal(rows[1].outcome,'exception')
+})
