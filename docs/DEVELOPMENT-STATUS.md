@@ -54,4 +54,5 @@ Review prototype 01.5 di http://127.0.0.1:5173/. Setelah persetujuan, commit dan
 - Lima register kini mendukung pencarian, filter status, draf, edit, archive/restore, submit/approve/reject, disposisi, editor A4 dan ekspor Word/PDF berbasis draf template.
 - Mutasi dijalankan melalui RPC PostgreSQL dengan pengecekan profil, cakupan dokumen, revisi dan status. Counter privat per keluarga/tahun menghasilkan nomor DEMO saat persetujuan.
 - Migrasi dan smoke test transaksi rollback berhasil pada Supabase staging. Uji lokal mencakup akses tanpa izin, revisi basi, persetujuan berulang, sequence unik, disposisi dan restore.
-- Nomor resmi, saldo awal register dan uji konkurensi multi-session cloud masih menunggu rekonsiliasi sumber serta verifikasi. Preview staging siap untuk review setelah deployment berhasil.
+- Preview staging commit ba799e1 aktif dan login berhasil. Uji UI membuat undangan A4, menyimpan draf, menerbitkan DEMO-03.001, menyelesaikan disposisi dan mengarsipkan dokumen. Dua sesi browser mengajukan persetujuan bersamaan dan menghasilkan DEMO-03.002 serta DEMO-03.003 tanpa duplikasi. Ketiga dokumen uji diarsipkan. Nomor resmi dan saldo awal register menunggu rekonsiliasi sumber serta persetujuan pemilik; review Tahap 03 masih diperlukan.
+

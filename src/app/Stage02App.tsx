@@ -28,6 +28,7 @@ function OfficeWorkspace({client,profile,onLogout,onChangePassword}:{client:Supa
 }
 export function Stage02App(){
  const client=officeClient
+ useEffect(()=>{document.title='ZISWAF Digital Office 2.0 — Staging Tahap 03'},[])
  const [session,setSession]=useState<Session|null>(null),[ready,setReady]=useState(false),[profile,setProfile]=useState<OfficeProfile|null>(null),[profileReady,setProfileReady]=useState(false),[error,setError]=useState(''),[recovery,setRecovery]=useState(false)
  useEffect(()=>{if(!client)return;let active=true;const {data:{subscription}}=client.auth.onAuthStateChange((event,next)=>{if(!active)return;setSession(next);setReady(true);if(event==='PASSWORD_RECOVERY')setRecovery(true);if(!next){setProfile(null);setProfileReady(false);setRecovery(false)}});return()=>{active=false;subscription.unsubscribe()}},[client])
  useEffect(()=>{if(!client||!session?.user.id||recovery)return;let active=true;setProfile(null);setProfileReady(false);setError('');const controller=new AbortController();void (async()=>{const {data:userData,error:userError}=await client.auth.getUser();if(!active)return;if(userError||!userData.user){setError('Sesi tidak dapat diverifikasi. Masuk kembali.');setProfileReady(true);return}const {data,error}=await client.from('profiles').select('id,display_name,role_id,division_id,active').eq('id',userData.user.id).abortSignal(controller.signal).maybeSingle();if(!active)return;if(error)setError('Profil tidak dapat diverifikasi.');setProfile(data?.active?data as OfficeProfile:null);setProfileReady(true)})();return()=>{active=false;controller.abort()}},[client,session?.user.id,recovery])
@@ -40,5 +41,6 @@ export function Stage02App(){
  if(!profile||profile.id!==session.user.id||error)return <AuthCard><h1>Akses belum tersedia</h1><p role="alert">{error||'Akun belum memiliki profil aktif. Hubungi administrator ZISWAF.'}</p><button className="secondary" onClick={logout}>Keluar</button></AuthCard>
  return <OfficeWorkspace key={profile.id} client={client} profile={profile} onLogout={logout} onChangePassword={()=>setRecovery(true)}/>
 }
+
 
 

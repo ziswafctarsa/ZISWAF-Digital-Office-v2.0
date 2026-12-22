@@ -34,7 +34,20 @@ test('Stage 03 workflow: drafts, permissions, rejection, disposition, unique num
   await as(other);assert.equal((await db.query('select id from public.documents where id=$1',[ids[0]])).rows.length,1)
   await db.query('select public.office_disposition($1,$2,$3,$4,true)',[disposition,ids[0],other,''])
   await assert.rejects(db.query('update public.documents set number=null'),/permission denied/)
+  await as(admin)
+  for(const [index,category,type,family] of [[1,'incoming','undangan','SM'],[2,'director','sk-direktur','02'],[3,'contract','ppp','04'],[4,'proposal','pendidikan','PR']] as const){
+   const id='30000000-0000-4000-8000-00000000000'+index
+   const payload={...data,category_id:category,type_code:type,template_id:null}
+   await db.query('select r.* from public.office_save_document($1,$2,$3) r',[id,null,JSON.stringify(payload)])
+   await db.query('select r.* from public.office_save_document($1,$2,$3) r',[id,0,JSON.stringify({...payload,subject:'DEMO Revisi'})])
+   await action(id,1,'submit')
+   const issued=await action(id,2,'approve')
+   assert.ok(issued.rows[0].number.startsWith('DEMO-'+family+'.001/'))
+   await action(id,3,'archive')
+   assert.equal((await action(id,4,'restore')).rows[0].status,'approved')
+  }
  }finally{await db.close()}
 })
+
 
 
