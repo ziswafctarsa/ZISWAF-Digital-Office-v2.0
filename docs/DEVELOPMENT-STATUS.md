@@ -9,7 +9,7 @@ Pembaruan: 21 Desember 2026. Acuan utama: [roadmap produksi yang diberikan pemil
 | 02 | Fondasi cloud terpasang; verifikasi akhir | 14 tabel public dengan RLS, master data, 5 dokumen DEMO, admin dan audit telah dibuat; pengujian role di cloud lulus. Preview Vercel Ready, akses anonim API ditolak, UI login terverifikasi; menunggu pemilik menyelesaikan login positif administrator. Lihat [Tahap 02](STAGE-02.md). |
 | 03 | Belum dimulai | Lima register, CRUD, disposisi dasar, pencarian, approval, penomoran sintetis/atomik dan uji konkurensi. |
 | 04 | Belum dimulai | Drive privat, folder tahunan WIB, upload 50 MB/file, template resmi, PDF A4 dan Sat-set PDF. |
-| 05 | Belum dimulai | Dashboard operasional, notifikasi, laporan/ekspor, audit, backup dan restore. |
+| 05 | Implementasi dan uji staging selesai; siap review | [Tahap 05](STAGE-05.md): dashboard, notifikasi, CSV, audit dan restore drill metadata terverifikasi. |
 | 06 | Belum dimulai | Dry-run migrasi dua workbook, rekonsiliasi, verifikasi Drive, UAT dan rollback. |
 | 07 | Belum dimulai | Persetujuan go-live, freeze/delta, deployment, smoke test, monitoring dan rollback. |
 | 08 | Prototype sebagian di 01; backend belum dimulai | Disposisi bertingkat, tugas, agenda, rapat/notulen, kontak, kontrak dan proposal, dengan review per modul. |
@@ -66,3 +66,4 @@ Review prototype 01.5 di http://127.0.0.1:5173/. Setelah persetujuan, commit dan
 
 ### Tahap 05 — Operasional
 - Dashboard, notifikasi, laporan CSV, audit dan backup metadata/restore drill tersedia. Migrasi staging sukses, 27 tes dan build lulus. Detail [STAGE-05.md](STAGE-05.md).
+
