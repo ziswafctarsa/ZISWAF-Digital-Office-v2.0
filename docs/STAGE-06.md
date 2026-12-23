@@ -23,3 +23,9 @@
 - Hasil dry-run aktual preview commit a1ca320: 1.396 baris (1.353 spreadsheet + 43 inventaris PDF Direktur), 269 siap, 1.127 exception, 0 duplikat identik. Rekap per register: Surat Masuk 0/196, Keluar 237/235, Direktur 0/43, Kontraktual 32/113, Proposal 0/540 (siap/exception). Nomor ganda dengan perbedaan isi termasuk exception.
 - Sebanyak 156 tautan Drive unik diperiksa; 0 dapat dipastikan lewat scope OAuth `drive.file` staging. Folder sumber dapat dibuka secara manual di akun kantor. Verifikasi seluruh file historis masih memerlukan izin sumber yang sesuai; data tidak dipindahkan.
 - Uji aktual simulasi 269 baris menghasilkan proyeksi 277 dokumen dan rollback kembali ke 8 dokumen staging. CSV rekonsiliasi aktual terunduh privat dengan 1.396 baris. Menu mobile berhasil membuka migrasi, empat referensi folder terbukti bertahan setelah reload, dan Vercel Preview a1ca320 Ready.
+
+## Verifikasi tambahan — 23 Desember 2026
+- Konektor Google Drive read-only mengonfirmasi 154 dari 156 tautan unik. Pemeriksaan akun kantor langsung mengonfirmasi satu PDF tambahan; satu tautan mengembalikan halaman file tidak ditemukan. Total 155/156 terverifikasi melalui sumber berizin. Ini dibedakan dari scope `drive.file` aplikasi staging.
+- CSV rekonsiliasi privat diperbarui (1.396 baris, 269 siap, 1.127 exception, 155 tautan terverifikasi, satu tidak ditemukan, 1.240 tanpa tautan). Data sumber dan ID Drive tidak masuk GitHub.
+- Commit 84573cf Vercel Preview Ready. Smoke test salin-tempel TSV dengan kutip literal menghasilkan satu baris siap tanpa error. Snapshot database staging 123 baris pada 18 tabel berhasil di-restore terisolasi pada 10:17 WIB.
+- Status: fitur Tahap 06 selesai di staging, data historis menunggu keputusan pemetaan dan penyelesaian exception; persetujuan UAT dan penomoran diperlukan sebelum Tahap 07/cutover.
