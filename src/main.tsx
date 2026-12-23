@@ -9,5 +9,5 @@ import './styles/stage02.css'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Elemen aplikasi tidak ditemukan')
-const staging=import.meta.env.MODE==='staging'||import.meta.env.VITE_APP_MODE==='staging'||new URLSearchParams(location.search).get('mode')==='staging'
+const staging=import.meta.env.MODE==='staging'||['staging','production'].includes(import.meta.env.VITE_APP_MODE)||new URLSearchParams(location.search).get('mode')==='staging'
 createRoot(root).render(<StrictMode>{staging?<Stage02App/>:<App/>}</StrictMode>)

@@ -1,0 +1,19 @@
+# Tahap 07 — Release, arsip historis, cutover dan rollback
+
+## Sumber dan keputusan pemilik
+- Pemetaan Surat Masuk tanpa jenis menjadi Surat Dinas; Proposal tanpa klasifikasi menjadi Lainnya. Nilai asli disimpan, termasuk media penerimaan, catatan, tanggal, pihak, isi lama dan ID sumber. PKS dipetakan ke PPP; MoU lama dipertahankan sebagai jenis historis.
+- Proyek production terpisah dibuat di organisasi ZISWAF CTARSA, Free, Singapore. Preview memakai database staging terpisah. Data asli tidak disimpan di GitHub.
+- Inventaris terbaru: 1.353 record workbook (empat tab) dan 493 record inventaris file tanpa pasangan workbook yang dapat dipastikan, termasuk 43 SK Direktur. Total 1.846 record. Sebanyak 52 file baru cocok dengan nomor unik dan judul; 630 record memiliki setidaknya satu tautan. Inventaris tidak dihitung sebagai penerbitan surat. Kolom kosong, anomali tanggal, nomor berulang dan tautan hilang ditandai; tidak ada nilai yang direka.
+- Counter 02/03/04 kumulatif lintas tahun: delta terbaru teramati 51/468/145. Pemilik menyetujui nomor berikutnya 02.052, 03.469, 04.146 jika delta final tetap sama. SM dan PR nomor internal.
+
+## Release gate
+1. Terapkan seluruh migration pada proyek yang benar. Untuk production set `office_private.release_state.environment='production'`, `writes_enabled=false`. Seed `office_private.document_counters` untuk `year=0` (02=51, 03=468, 04=145); gunakan `greatest()` saat update setelah delta agar tidak mundur. Jangan mengubah counter staging 2026.
+2. Siapkan Auth admin production, validasi URL/redirect dan disable signup tanpa undangan jika sesuai SOP. Environment Vercel Production: `VITE_APP_MODE=production`, URL dan publishable key production, secret server-side tersendiri, OAuth Google dan redirect production. Preview tetap staging. Jangan taruh key di GitHub. Koneksi Drive baru menggunakan root `ZISWAF Digital Office - PRODUCTION`.
+3. Impor paket arsip privat oleh admin. `office_archive_import` menerima maksimal 100 record, menolak data riil di staging, dan idempotent berdasarkan ID sumber. UI Arsip Historis menyediakan filter, detail dan tautan Drive; pengguna biasa tidak dapat mengubah arsip. File inventaris diberi jenis tersendiri.
+4. Freeze sumber lama atas keputusan pemilik atau cutover window yang disepakati, baca ulang workbook/folder dan lakukan delta. Pastikan jumlah per kategori, tautan, raw data, nomor tertinggi, dan exception sesuai. Snapshot metadata 21 tabel, uji restore terisolasi, catat hasil. Uji login admin, akses anonim/staf, navigasi, laporan, editor, Drive 50 MB, persetujuan, counter kumulatif dengan transaksi rollback atau staging DEMO; jangan terbitkan nomor resmi untuk smoke test. Siapkan fallback aplikasi lama.
+5. Setelah persetujuan pemilik dan semua smoke test selesai, buka `writes_enabled=true` pada production dan deploy/alias production yang disetujui. Pantau Vercel deployment/runtime errors, Supabase auth/database logs, waktu respon dan kejadian audit. Validasi operasi kritis setelah go-live.
+6. Rollback: freeze production (`writes_enabled=false`), hentikan penerbitan, pertahankan record/counter yang sudah diterbitkan, kembalikan deployment/alias ke rilis sebelumnya bila sesuai; jangan hapus/mundur nomor historis. Restore snapshot terisolasi dapat diverifikasi namun pemulihan lintas proyek/byte Drive memerlukan cadangan independen. Lakukan rekonsiliasi delta sebelum mengaktifkan kembali.
+
+## Hasil teknis awal
+- 32 tes otomatis lulus termasuk archive import idempotent, demo-only staging, RLS, status freeze, nomor kumulatif 03.469 dalam database uji, dan restore snapshot arsip. Build TypeScript/Vite lulus.
+- Schema Tahap 07 diterapkan di staging. Proyek production sudah dibuat. Eksekusi gabungan production diblokir pemeriksaan persetujuan otomatis sebelum approval dan UAT staging; tidak diasumsikan telah dijalankan.

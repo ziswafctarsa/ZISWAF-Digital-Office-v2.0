@@ -3,6 +3,7 @@ import {createCipheriv,createDecipheriv,createHash,createHmac,randomBytes,timing
 
 const limit=50_000_000, chunk=2*1024*1024
 const categories={incoming:'Surat Masuk',outgoing:'Surat Keluar',director:'Surat Direktur',contract:'Surat Kontraktual',proposal:'Proposal Bantuan'}
+const deploymentEnvironment=()=>process.env.VITE_APP_MODE==='production'?'production':'staging'
 const folderMime='application/vnd.google-apps.folder'
 const driveBase='https://www.googleapis.com/drive/v3'
 const uploadBase='https://www.googleapis.com/upload/drive/v3'
@@ -39,7 +40,7 @@ async function ensureFolder(service,token,key,name,parent){
 function yearWib(now=new Date()){return new Intl.DateTimeFormat('en',{timeZone:'Asia/Jakarta',year:'numeric'}).format(now)}
 async function pathFor(service,token,category,year){
  must(Object.hasOwn(categories,category),400,'Register tidak valid')
- const root=await ensureFolder(service,token,'root','ZISWAF Digital Office - STAGING',null)
+ const root=await ensureFolder(service,token,'root','ZISWAF Digital Office - '+deploymentEnvironment().toUpperCase(),null)
  const parent=await ensureFolder(service,token,'parent:'+category,categories[category],root)
  return ensureFolder(service,token,'year:'+category+':'+year,year,parent)
 }
@@ -101,6 +102,9 @@ export default async function handler(req,res){
   const {data:profile}=await user.from('profiles').select('role_id,active').eq('id',actor).maybeSingle()
   must(profile?.active,403,'Profil tidak aktif')
   const body=parseBody(req),action=body.action
+  const release=await rpc(user,'office_release_status',{})
+  must(release?.environment===deploymentEnvironment(),503,'Lingkungan database tidak cocok')
+  if(['start','chunk','archive','restore','cancel'].includes(action))must(release.writes_enabled,409,'Sistem sedang dalam freeze')
   if(action==='status'){
    const connected=ready(c)?Boolean(await rpc(client(c,c.secret),'office_drive_connection',{p_token:null})):false
    return res.json({configured:ready(c),connected})
@@ -173,6 +177,7 @@ export default async function handler(req,res){
  }catch(error){const status=error instanceof HttpError?error.status:500;return res.status(status).json({error:error instanceof HttpError?error.message:'Layanan dokumen mengalami gangguan'})}
 }
 export {yearWib,ensureFolder,offsetFrom,sessionUrl}
+
 
 
 

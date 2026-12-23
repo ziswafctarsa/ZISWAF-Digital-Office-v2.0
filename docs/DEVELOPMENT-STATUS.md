@@ -11,7 +11,7 @@ Pembaruan: 21 Desember 2026. Acuan utama: [roadmap produksi yang diberikan pemil
 | 04 | Belum dimulai | Drive privat, folder tahunan WIB, upload 50 MB/file, template resmi, PDF A4 dan Sat-set PDF. |
 | 05 | Implementasi dan uji staging selesai; siap review | [Tahap 05](STAGE-05.md): dashboard, notifikasi, CSV, audit dan restore drill metadata terverifikasi. |
 | 06 | Dry-run dan UAT teknis selesai di Preview; review data | [Tahap 06](STAGE-06.md): 1.396 baris, 269 siap, 1.127 exception; 155/156 tautan terverifikasi. Persetujuan pemilik diperlukan. |
-| 07 | Belum dimulai | Persetujuan go-live, freeze/delta, deployment, smoke test, monitoring dan rollback. |
+| 07 | Persiapan release dan arsip historis | [Tahap 07](STAGE-07.md), production terpisah dibuat; UAT staging dan otorisasi cutover. |
 | 08 | Prototype sebagian di 01; backend belum dimulai | Disposisi bertingkat, tugas, agenda, rapat/notulen, kontak, kontrak dan proposal, dengan review per modul. |
 | 09 | Opsional | Business case, privasi, biaya dan vendor disetujui dahulu. |
 
@@ -66,6 +66,7 @@ Review prototype 01.5 di http://127.0.0.1:5173/. Setelah persetujuan, commit dan
 
 ### Tahap 05 — Operasional
 - Dashboard, notifikasi, laporan CSV, audit dan backup metadata/restore drill tersedia. Migrasi staging sukses, 27 tes dan build lulus. Detail [STAGE-05.md](STAGE-05.md).
+
 
 
 

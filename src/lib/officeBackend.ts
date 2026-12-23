@@ -1,5 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
+export const officeEnvironment=import.meta.env?.VITE_APP_MODE==='production'?'production':'staging'
+export type OfficeRelease={environment:'staging'|'production';writes_enabled:boolean;updated_at:string}
 export type OfficeRole='administrator'|'secretariat'|'staff'|'leadership'|'reviewer'
 export type OfficeProfile={id:string;display_name:string;role_id:OfficeRole;division_id:string;active:boolean}
 export const officeRoleLabels:Record<OfficeRole,string>={administrator:'Administrator',secretariat:'Sekretariat',staff:'Staf',leadership:'Pimpinan',reviewer:'Pemeriksa'}
@@ -14,7 +16,7 @@ export function createOfficeClient(url:string|undefined,key:string|undefined):Su
   const parsed=new URL(url)
   const validHost=parsed.protocol==='https:'&&parsed.hostname.endsWith('.supabase.co')||parsed.protocol==='http:'&&['127.0.0.1','localhost'].includes(parsed.hostname)
   if(!validHost||!key.startsWith('sb_publishable_'))return null
-  return createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'ziswaf-stage02-auth'}})
+  return createClient(url,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:officeEnvironment==='production'?'ziswaf-production-auth':'ziswaf-stage02-auth'}})
  }catch{return null}
 }
 export const officeClient=createOfficeClient(import.meta.env?.VITE_SUPABASE_URL, import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY)
