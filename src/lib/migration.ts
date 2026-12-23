@@ -28,7 +28,8 @@ export function parseSheet(name:string,csv:string):Sheet {
   if(c==='"'&&!cell&&!closed){quoted=true;continue}
   if(c===delimiter){field();continue}
   if(c==='\r'||c==='\n'){if(c==='\r'&&content[index+1]==='\n')index++;next();continue}
-  if(closed||c==='"')throw Error('Format kutip CSV tidak valid.')
+  if(delimiter!=='\t'&&(closed||c==='"'))throw Error('Format kutip CSV tidak valid.')
+  if(delimiter==='\t')closed=false
   cell+=c
  }
  if(quoted)throw Error('Kutip CSV belum ditutup.')

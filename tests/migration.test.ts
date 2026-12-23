@@ -22,6 +22,7 @@ test('dry-run flags invalid rows and reconciles existing document without writin
  assert.equal(driveFileId('https://drive.google.com.evil.org/file/d/abcdefghijk/view'),'')
  assert.throws(()=>parseSheet('bad','a,b\n"bad,b'))
  assert.equal(parseSheet('semi','Nomor;Perihal\n001;"a\nb"').rows[0][1],'a\nb')
+ assert.equal(parseSheet('clipboard','Nomor\tPerihal\n001\tSurat "contoh" dengan tanda kutip').rows[0][1],'Surat "contoh" dengan tanda kutip')
 })
 test('legacy register tabs map headers without a register column',()=>{
  const sheet=parseSheet('Workbook - SuratKeluar','id\tjenis\tnomor\ttanggal\tperihal\tkepada\tlampiran\tberkasUrl\n1\tSurat Dinas\t03.050/DEMO\t22/12/2026\tHalo\tA\t1 lembar\thttps://drive.google.com/file/d/abcdefghijk/view')
