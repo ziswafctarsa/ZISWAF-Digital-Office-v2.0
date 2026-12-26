@@ -7,7 +7,7 @@ export type OfficeProfile={id:string;display_name:string;role_id:OfficeRole;divi
 export const officeRoleLabels:Record<OfficeRole,string>={administrator:'Administrator',secretariat:'Sekretariat',staff:'Staf',leadership:'Pimpinan',reviewer:'Pemeriksa'}
 export type OfficeCategory={id:string;label:string;number_family:string}
 export type OfficeType={category_id:string;code:string;label:string;active:boolean}
-export type OfficeDocument={id:string;category_id:string;type_code:string;number:string|null;subject:string;party:string;document_date:string;status:string;classification:string;note:string;expires_on:string|null;created_by:string;revision:number;archived_previous_status:string|null;template_id:string|null;draft_content:unknown}
+export type OfficeDocument={id:string;category_id:string;type_code:string;number:string|null;subject:string;party:string;document_date:string;status:string;classification:string;note:string;expires_on:string|null;created_by:string;assigned_to?:string|null;revision:number;archived_previous_status:string|null;template_id:string|null;draft_content:unknown}
 export const officeStatusLabels:Record<string,string>={draft:'Draft',pending:'Menunggu persetujuan',approved:'Disetujui',rejected:'Ditolak',archived:'Diarsipkan'}
 
 export function createOfficeClient(url:string|undefined,key:string|undefined):SupabaseClient|null{
@@ -24,7 +24,7 @@ export const officeClient=createOfficeClient(import.meta.env?.VITE_SUPABASE_URL,
 export async function getOfficeData(client:SupabaseClient,signal:AbortSignal){
  const categoryQuery=client.from('document_categories').select('id,label,number_family').abortSignal(signal)
  const typeQuery=client.from('document_types').select('category_id,code,label,active').abortSignal(signal)
- const documentQuery=()=>client.from('documents').select('id,category_id,type_code,number,subject,party,document_date,status,classification,note,expires_on,created_by,revision,archived_previous_status,template_id,draft_content').order('document_date',{ascending:false}).order('id').abortSignal(signal)
+ const documentQuery=()=>client.from('documents').select('id,category_id,type_code,number,subject,party,document_date,status,classification,note,expires_on,created_by,assigned_to,revision,archived_previous_status,template_id,draft_content').order('document_date',{ascending:false}).order('id').abortSignal(signal)
  const [categories,types]=await Promise.all([categoryQuery,typeQuery])
  if(categories.error||types.error)throw Error('Data staging belum dapat dibaca.')
  const documents:OfficeDocument[]=[]
