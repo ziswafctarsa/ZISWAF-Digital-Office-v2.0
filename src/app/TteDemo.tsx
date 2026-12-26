@@ -7,8 +7,8 @@ type Outcome=Exclude<keyof typeof labels,'pending'>
 type Request={id:string;document_id:string;document_number:string;document_revision:number;requested_by:string;signer_id:string;status:keyof typeof labels;decision_note:string}
 type Person={id:string;display_name:string}
 
-export function TteDemo({client,profile,documents,writesEnabled,refresh,onOpen}:{
-  client:SupabaseClient;profile:OfficeProfile;documents:OfficeDocument[];writesEnabled:boolean;refresh:number;onOpen:(doc:OfficeDocument)=>void
+export function TteDemo({client,profile,documents,writesEnabled,refresh,onOpen,onNotify}:{
+  client:SupabaseClient;profile:OfficeProfile;documents:OfficeDocument[];writesEnabled:boolean;refresh:number;onOpen:(doc:OfficeDocument)=>void;onNotify:(draft:{title:string;body:string})=>void
 }){
   const [items,setItems]=useState<Request[]|null>(null)
   const [people,setPeople]=useState<Person[]>([])
@@ -109,7 +109,7 @@ export function TteDemo({client,profile,documents,writesEnabled,refresh,onOpen}:
       <p>Draf ini dapat disalin. Aplikasi tidak mengirim pesan.</p>
       <label>Subjek<input value={draft.title} onChange={event=>setDraft({...draft,title:event.target.value})}/></label>
       <label>Pesan<textarea rows={6} value={draft.body} onChange={event=>setDraft({...draft,body:event.target.value})}/></label>
-      <div className="stage03-actions"><button type="button" className="secondary" onClick={()=>void copy()}>Salin draf</button>
+      <div className="stage03-actions"><button type="button" className="secondary" onClick={()=>void copy()}>Salin draf</button><button type="button" className="secondary" onClick={()=>onNotify(draft)}>Buka di Pemberitahuan DEMO</button>
         <button type="button" className="secondary" onClick={()=>setDraft(null)}>Tutup draf</button></div>
     </section>}
   </section>
