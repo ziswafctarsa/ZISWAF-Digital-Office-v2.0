@@ -6,3 +6,11 @@ Modul pertama memperluas disposisi surat yang sudah ada. Pengirim awal tetap men
 - Akses baca tetap mengikuti lingkup sebelumnya. Administrator melihat rantai penuh, sementara peserta melihat disposisi yang dikirim atau diterima. Audit mencatat setiap penerusan yang berhasil.
 - Uji database lokal meliputi izin dan penolakan akses, batas divisi, penerima berulang, percobaan ulang tanpa duplikasi, status selesai, freeze, serta verifikasi snapshot sebelum dan setelah migrasi.
 - Migrasi `20261227100000_stage08_dispositions.sql` dapat diuji dengan data DEMO. UI masih membaca disposisi lama jika skema Tahap 08 belum terpasang. Production tetap dalam mode freeze selama review modul.
+
+## Hasil uji disposisi di staging
+Alur kirim, teruskan, selesaikan terusan, lalu selesaikan induk lulus melalui RPC yang dipakai aplikasi. Uji memastikan staf luar rantai ditolak dan induk belum bisa ditutup saat terusan masih terbuka. Empat kejadian disposisi masuk audit selama uji. Transaksi di-rollback dan pemeriksaan setelah uji menunjukkan nol akun serta nol dokumen fixture tersisa.
+
+## Tugas dan agenda
+- Tugas menyimpan judul, catatan, penanggung jawab, prioritas, tenggat WIB, dan status. Admin, sekretariat, dan pimpinan dapat menugaskan pengguna aktif. Peran lain membuat tugas untuk sendiri. Daftar dibatasi ke pembuat, penanggung jawab, dan admin. Penanggung jawab dapat memulai dan menuntaskan tugas. Pembuat atau admin dapat membuka kembali.
+- Agenda mingguan memakai WIB dengan jam mulai/selesai, lokasi, catatan, dan visibilitas. Agenda pribadi dapat dibaca penyelenggara dan admin. Agenda divisi juga dapat dibaca rekan satu divisi. Penyelenggara atau admin dapat mengedit dan membatalkan agenda.
+- Pemeriksaan revisi melindungi perubahan yang berbarengan. Skema dan cadangan mencakup kedua modul. Snapshot lama tetap dapat diverifikasi. Menu modul baru muncul di staging selama review. Integrasi kalender eksternal, pengingat, dan notulen berada di luar irisan ini.

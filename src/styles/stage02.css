@@ -43,3 +43,43 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+.office-planning {
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+.office-planning .stage03-actions {
+  align-items: end;
+  flex-wrap: wrap;
+}
+.office-planning-form {
+  padding: 1rem;
+  margin-block: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.office-planning-list {
+  list-style: none;
+  padding: 0;
+  margin-block: .75rem;
+}
+.office-planning-list h3,
+.office-planning-list h4,
+.office-planning-list p {
+  margin-block: .25rem;
+}
+.office-planning-notes {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.office-planning-checkbox {
+  display: flex;
+  gap: .5rem;
+  align-items: center;
+  margin-block: 1rem;
+}
+.office-planning-checkbox input {
+  width: auto;
+}
+.office-planning-day {
+  margin-block: 1.2rem;
+}
