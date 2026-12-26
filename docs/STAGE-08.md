@@ -30,3 +30,5 @@ Uji pada Preview Vercel mencakup tambah kontak DEMO, pencarian organisasi, perub
 
 ## Monitoring kontrak dan proposal
 Menu monitoring di staging membaca surat kontraktual dan proposal yang sudah ada. Pengguna dapat mencatat progres, tanggal tindak lanjut WIB, dan catatan. Kontrak berstatus disetujui diberi penanda masa berlaku dalam 30 hari atau lewat. Perubahan monitoring tidak mengubah status persetujuan, nomor surat, atau tanggal kontrak. Hak baca mengikuti akses register dan perubahan dibatasi ke pengelola atau staf pemilik/penanggung jawab. Data disertakan dalam audit dan cadangan metadata. Pengingat ditampilkan dalam aplikasi.
+
+Uji Preview Vercel mencakup menyimpan tindak lanjut pada kontrak contoh, menampilkannya melalui filter lewat tenggat, menuntaskan tindak lanjut proposal contoh, dan membuka dokumen asal. Perubahan DEMO tetap tersedia di staging. Seluruh 38 tes dan build lulus. Production terverifikasi freeze dan belum memakai skema monitoring.
