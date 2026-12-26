@@ -3,7 +3,7 @@
 ## Sumber dan keputusan pemilik
 - Pemetaan Surat Masuk tanpa jenis menjadi Surat Dinas; Proposal tanpa klasifikasi menjadi Lainnya. Nilai asli disimpan, termasuk media penerimaan, catatan, tanggal, pihak, isi lama dan ID sumber. PKS dipetakan ke PPP; MoU lama dipertahankan sebagai jenis historis.
 - Proyek production terpisah dibuat di organisasi ZISWAF CTARSA, Free, Singapore. Preview memakai database staging terpisah. Data asli tidak disimpan di GitHub.
-- Inventaris terbaru: 1.353 record workbook (empat tab) dan 493 record inventaris file tanpa pasangan workbook yang dapat dipastikan, termasuk 43 SK Direktur. Total 1.846 record. Sebanyak 52 file baru cocok dengan nomor unik dan judul; 630 record memiliki setidaknya satu tautan. Inventaris tidak dihitung sebagai penerbitan surat. Kolom kosong, anomali tanggal, nomor berulang dan tautan hilang ditandai; tidak ada nilai yang direka.
+- Inventaris terbaru: 1.353 record workbook (empat tab) dan 493 record inventaris file tanpa pasangan workbook yang dapat dipastikan, termasuk 43 SK Direktur. Total 1.846 record. Sebanyak 52 file baru cocok dengan nomor unik dan judul; 701 record memiliki setidaknya satu tautan. Inventaris tidak dihitung sebagai penerbitan surat. Kolom kosong, anomali tanggal, nomor berulang dan tautan hilang ditandai; tidak ada nilai yang direka.
 - Counter 02/03/04 kumulatif lintas tahun: delta terbaru teramati 51/468/145. Pemilik menyetujui nomor berikutnya 02.052, 03.469, 04.146 jika delta final tetap sama. SM dan PR nomor internal.
 
 ## Release gate
@@ -16,4 +16,10 @@
 
 ## Hasil teknis awal
 - 32 tes otomatis lulus termasuk archive import idempotent, demo-only staging, RLS, status freeze, nomor kumulatif 03.469 dalam database uji, dan restore snapshot arsip. Build TypeScript/Vite lulus.
-- Schema Tahap 07 diterapkan di staging. Proyek production sudah dibuat. Eksekusi gabungan production diblokir pemeriksaan persetujuan otomatis sebelum approval dan UAT staging; tidak diasumsikan telah dijalankan.
+- Schema Tahap 07 diterapkan di staging. Proyek production sudah dibuat. Eksekusi awal diblokir karena persetujuan migrasi production belum eksplisit; pemilik kemudian menyetujui setelah UAT staging dan rollback. Schema production berhasil dipasang dalam keadaan freeze, counter 02/03/04 terverifikasi 51/468/145.
+
+## Uji staging dan pengembangan lokal
+- Vercel preview commit 5e41620 memuat release Tahap 07. Dua arsip DEMO berhasil diimpor, impor ulang mengubah 0 record, detail nilai sumber tampil, cadangan 131 baris berhasil direstore terisolasi. Pratinjau PDF Drive staging tetap berfungsi. Database production terverifikasi frozen, RLS aktif dan akses anon serta insert langsung ditolak.
+- Pemilik memilih pengujian lokal terlebih dahulu. Site URL dan redirect Supabase production diset untuk http://127.0.0.1:5174/; akun official kantor telah diundang dan profil administrator aktif. File `.env.production-local.local` hanya lokal dan diabaikan Git, berisi konfigurasi publik production. Jalankan `BUKA-PRODUCTION-LOKAL.cmd` atau `node scripts/local-production.mjs` setelah konfigurasi tersedia.
+- Paket arsip privat final 1.846 record memuat 701 tautan file (700 terverifikasi, satu 404) dan 52 pasangan bukti baru. Sumber raw dan ID/tautan hanya dalam paket privat, tidak masuk repo. Hanya import melalui production yang frozen setelah login administrator.
+- Production Vercel/go-live ditunda berdasarkan arahan pemilik untuk uji lokal. OAuth Drive production memerlukan konfigurasi server-side terpisah, redirect localhost saat uji lokal dan verifikasi login/persiapan sebelum membuka operasi.

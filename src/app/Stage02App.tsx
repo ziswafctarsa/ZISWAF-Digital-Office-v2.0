@@ -1,4 +1,4 @@
-import {lazy,Suspense,useEffect,useState,type FormEvent} from 'react'
+import {lazy,Suspense,useEffect,useState,useRef,type FormEvent} from 'react'
 import type {Session,SupabaseClient} from '@supabase/supabase-js'
 import {LogIn,LogOut,LockKeyhole,FileText,Search,Menu,RefreshCw,ShieldCheck,LayoutDashboard,Inbox,Send,FileSignature,FolderHeart} from 'lucide-react'
 import {officeClient,officeEnvironment,getOfficeData,type OfficeRelease,officeRoleLabels,officeStatusLabels,type OfficeProfile,type OfficeDocument,type OfficeCategory,type OfficeType} from '../lib/officeBackend'
@@ -8,12 +8,13 @@ import {Migration} from './Migration'
 import {HistoricalArchive} from './HistoricalArchive'
 import {CorrespondenceDialog} from './CorrespondenceDialog'
 import {driveRequest,type DriveStatus} from '../lib/driveClient'
+const setupFromInvite=typeof window!=='undefined'&&/[#&?]type=(invite|recovery)(&|$)/.test(window.location.href)
 const SatSetPdf=lazy(()=>import('../features/SatSetPdf').then(module=>({default:module.SatSetPdf})))
 const icons:Record<string,typeof FileText>={incoming:Inbox,outgoing:Send,director:ShieldCheck,contract:FileSignature,proposal:FolderHeart}
 function AuthCard({children}:{children:React.ReactNode}){return <main className="app office-auth"><section className="panel office-auth-card"><img src="/brand/ziswaf-logo.png" alt="ZISWAF CTARSA"/><div className="office-auth-title"><LockKeyhole size={18}/><span>Digital Office 2.0 · {officeEnvironment==='production'?'Production':'Staging'}</span></div>{children}</section></main>}
 function Login({client}:{client:SupabaseClient}){
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[reset,setReset]=useState(false)
- const submit=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setMessage('');try{if(reset){const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/?mode=staging'});if(error)throw error;setMessage('Jika email terdaftar, tautan pengaturan ulang kata sandi akan dikirim.')}else{const {error}=await client.auth.signInWithPassword({email,password});if(error)throw error}}catch{setMessage(reset?'Permintaan pengaturan ulang gagal. Coba kembali.':'Login gagal. Periksa email, kata sandi, dan status akun.')}finally{setBusy(false)}}
+ const submit=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setMessage('');try{if(reset){const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+(officeEnvironment==='production'?'/':'/?mode=staging')});if(error)throw error;setMessage('Jika email terdaftar, tautan pengaturan ulang kata sandi akan dikirim.')}else{const {error}=await client.auth.signInWithPassword({email,password});if(error)throw error}}catch{setMessage(reset?'Permintaan pengaturan ulang gagal. Coba kembali.':'Login gagal. Periksa email, kata sandi, dan status akun.')}finally{setBusy(false)}}
  return <AuthCard><h1>{reset?'Atur ulang kata sandi':'Masuk ke Digital Office'}</h1><p>Gunakan akun resmi yang telah diberikan akses.</p><form onSubmit={submit}><label>Email kantor<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="nama@organisasi.id"/></label>{!reset&&<label>Kata sandi<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>}<button className="primary" disabled={busy} type="submit"><LogIn size={16}/>{busy?'Memproses…':reset?'Kirim tautan reset':'Masuk'}</button></form>{message&&<p role="status" className="office-auth-message">{message}</p>}<button className="text-btn" onClick={()=>{setReset(!reset);setPassword('');setMessage('')}}>{reset?'Kembali ke login':'Lupa kata sandi?'}</button></AuthCard>
 }
 function RecoverPassword({client,onDone}:{client:SupabaseClient;onDone:()=>void}){
@@ -35,8 +36,8 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
 export function Stage02App(){
  const client=officeClient
  useEffect(()=>{document.title='ZISWAF Digital Office 2.0 — '+(officeEnvironment==='production'?'Production':'Staging Tahap 07')},[])
- const [session,setSession]=useState<Session|null>(null),[ready,setReady]=useState(false),[profile,setProfile]=useState<OfficeProfile|null>(null),[profileReady,setProfileReady]=useState(false),[error,setError]=useState(''),[recovery,setRecovery]=useState(false)
- useEffect(()=>{if(!client)return;let active=true;const {data:{subscription}}=client.auth.onAuthStateChange((event,next)=>{if(!active)return;setSession(next);setReady(true);if(event==='PASSWORD_RECOVERY')setRecovery(true);if(!next){setProfile(null);setProfileReady(false);setRecovery(false)}});return()=>{active=false;subscription.unsubscribe()}},[client])
+ const [session,setSession]=useState<Session|null>(null),[ready,setReady]=useState(false),[profile,setProfile]=useState<OfficeProfile|null>(null),[profileReady,setProfileReady]=useState(false),[error,setError]=useState(''),[recovery,setRecovery]=useState(setupFromInvite);const setupPending=useRef(setupFromInvite)
+ useEffect(()=>{if(!client)return;let active=true;const {data:{subscription}}=client.auth.onAuthStateChange((event,next)=>{if(!active)return;setSession(next);setReady(true);if(event==='PASSWORD_RECOVERY'||next&&setupPending.current){setupPending.current=false;setRecovery(true)}if(!next){setProfile(null);setProfileReady(false);if(!setupPending.current)setRecovery(false)}});return()=>{active=false;subscription.unsubscribe()}},[client])
  useEffect(()=>{if(!client||!session?.user.id||recovery)return;let active=true;setProfile(null);setProfileReady(false);setError('');const controller=new AbortController();void (async()=>{const {data:userData,error:userError}=await client.auth.getUser();if(!active)return;if(userError||!userData.user){setError('Sesi tidak dapat diverifikasi. Masuk kembali.');setProfileReady(true);return}const {data,error}=await client.from('profiles').select('id,display_name,role_id,division_id,active').eq('id',userData.user.id).abortSignal(controller.signal).maybeSingle();if(!active)return;if(error)setError('Profil tidak dapat diverifikasi.');setProfile(data?.active?data as OfficeProfile:null);setProfileReady(true)})();return()=>{active=false;controller.abort()}},[client,session?.user.id,recovery])
  useEffect(()=>{
   if(!client||profile?.role_id!=='administrator')return
@@ -60,12 +61,3 @@ export function Stage02App(){
  if(!release)return <AuthCard><p role="status">Memverifikasi lingkungan…</p></AuthCard>
  return <OfficeWorkspace key={profile.id} release={release} client={client} profile={profile} onLogout={logout} onChangePassword={()=>setRecovery(true)}/>
 }
-
-
-
-
-
-
-
-
-

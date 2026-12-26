@@ -19,6 +19,7 @@ function encrypt(c,value){const iv=randomBytes(12),cipher=createCipheriv('aes-25
 function encryptValue(cipher,iv,value){const body=Buffer.concat([cipher.update(value,'utf8'),cipher.final()]);return Buffer.concat([iv,cipher.getAuthTag(),body]).toString('base64url')}
 function decrypt(c,value){const bytes=Buffer.from(value,'base64url'),decipher=createDecipheriv('aes-256-gcm',encryptionKey(c),bytes.subarray(0,12));decipher.setAuthTag(bytes.subarray(12,28));return Buffer.concat([decipher.update(bytes.subarray(28)),decipher.final()]).toString('utf8')}
 function sign(c,value){return createHmac('sha256',encryptionKey(c)).update(value).digest('base64url')}
+function cookieSecure(c){return new URL(c.redirect).protocol==='https:'?'; Secure':''}
 function createState(c,email){const data=Buffer.from(JSON.stringify({email,expires:Date.now()+600000,nonce:randomBytes(24).toString('hex')})).toString('base64url');return data+'.'+sign(c,data)}
 function readState(c,state,cookie){must(typeof state==='string'&&state.length<4096&&state===cookie,403,'Sesi koneksi tidak valid');const [body,signature]=state.split('.');const expected=sign(c,body);must(typeof signature==='string'&&signature.length===expected.length&&timingSafeEqual(Buffer.from(signature),Buffer.from(expected)),403,'Sesi koneksi tidak valid');const parsed=JSON.parse(Buffer.from(body,'base64url'));must(parsed.expires>Date.now(),403,'Sesi koneksi kedaluwarsa');return parsed}
 async function tokenRequest(c,extra){const response=await fetch('https://oauth2.googleapis.com/token',{method:'POST',body:new URLSearchParams({client_id:c.clientId,client_secret:c.clientSecret,...extra})});must(response.ok,503,'Otorisasi Google Drive perlu diperbarui');return response.json()}
@@ -87,7 +88,7 @@ export default async function handler(req,res){
    const service=client(c,c.secret)
    await rpc(service,'office_drive_connection',{p_token:encrypt(c,token.refresh_token)})
    await ensureAll(service,token.access_token)
-   res.setHeader('Set-Cookie','ziswaf_drive_state=; Max-Age=0; Path=/api/drive; Secure; HttpOnly; SameSite=Lax')
+   res.setHeader('Set-Cookie','ziswaf_drive_state=; Max-Age=0; Path=/api/drive; HttpOnly; SameSite=Lax'+cookieSecure(c))
    return res.redirect(303,new URL('/?drive=connected',c.redirect).href)
   }
   if(req.method==='GET'&&req.query?.action==='ensure'){
@@ -116,7 +117,7 @@ export default async function handler(req,res){
    const email=process.env.GOOGLE_DRIVE_OWNER_EMAIL||identity.user.email
    must(email,400,'Email pemilik Drive belum ditentukan')
    const state=createState(c,email)
-   res.setHeader('Set-Cookie','ziswaf_drive_state='+state+'; Max-Age=600; Path=/api/drive; Secure; HttpOnly; SameSite=Lax')
+   res.setHeader('Set-Cookie','ziswaf_drive_state='+state+'; Max-Age=600; Path=/api/drive; HttpOnly; SameSite=Lax'+cookieSecure(c))
    const url=new URL('https://accounts.google.com/o/oauth2/v2/auth')
    url.search=new URLSearchParams({client_id:c.clientId,redirect_uri:c.redirect,response_type:'code',scope:'openid email https://www.googleapis.com/auth/drive.file',access_type:'offline',prompt:'consent select_account',login_hint:email,state}).toString()
    return res.json({url:url.href})
@@ -177,8 +178,3 @@ export default async function handler(req,res){
  }catch(error){const status=error instanceof HttpError?error.status:500;return res.status(status).json({error:error instanceof HttpError?error.message:'Layanan dokumen mengalami gangguan'})}
 }
 export {yearWib,ensureFolder,offsetFrom,sessionUrl}
-
-
-
-
-
