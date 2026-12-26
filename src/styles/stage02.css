@@ -27,3 +27,19 @@
 .migration-source{border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}.migration-upload{display:grid;gap:6px;max-width:100%;cursor:pointer}.migration-upload input{max-width:100%;font-size:12px}.migration-results{max-height:520px;overflow:auto}.migration-results td small{display:block;color:var(--muted);margin-top:4px}.migration-checklist{display:grid;gap:12px}.migration-checklist label{display:flex;align-items:center;gap:9px;font-size:14px}.migration-checklist input{width:18px;height:18px;accent-color:#168b85}
 .migration-source>label{display:grid;gap:6px;margin:8px 0}.migration-source textarea{width:100%;min-height:90px}.migration-source input{width:100%}
 @media(max-width:960px){.office-staging .sidebar.show{visibility:visible;z-index:30}.office-staging .sidebar.show nav{overflow-y:auto;min-height:0}}
+
+.disposition-branch {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.disposition-branch .disposition-branch {
+  padding-inline-start: clamp(.65rem, 2vw, 1.1rem);
+}
+.disposition-branch small {
+  display: block;
+}
+.disposition-branch p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
