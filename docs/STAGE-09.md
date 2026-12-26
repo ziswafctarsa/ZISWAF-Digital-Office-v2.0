@@ -8,3 +8,8 @@ OCR menghasilkan teks biasa. Format tabel, tanda tangan, dan tata letak scan tid
 
 ## Uji staging
 Uji pertama gagal pada cara library memuat model bahasa dari objek data. Perbaikan memakai kode bahasa dan model yang disajikan dari origin staging. Preview Vercel kemudian berhasil membaca gambar DEMO dalam bahasa Indonesia, scan PDF DEMO dengan Indonesia dan Inggris, menolak halaman di luar PDF, dan mengunduh hasil TXT. Seluruh 39 tes lulus dan build staging lulus setelah perbaikan. Status database production diperiksa dengan query baca saja dan tetap freeze.
+
+## Simulasi TTE
+Menu TTE DEMO menerima dokumen berstatus disetujui dengan nomor DEMO. Admin dan sekretariat dapat mengajukan kepada admin atau pimpinan aktif. Permintaan mencatat nomor dan revisi register. Hanya penandatangan yang dipilih yang dapat menyetujui atau menolak. Penolakan wajib beralasan. Pengaju atau admin dapat membatalkan. Keputusan dan pembatalan tercatat di audit. Untuk uji staging satu akun, admin dapat dipilih sebagai penandatangan permintaannya sendiri.
+
+Modul hanya mensimulasikan alur keputusan. Sebelum TTE operasional, perlu keputusan mitra PSrE, persetujuan biaya dan privasi, penguncian berkas PDF yang akan ditandatangani, dan UAT pemrosesan serta verifikasi sertifikat. Data dan berkas tidak dikirim ke vendor. Sebagai langkah awal email dan WhatsApp, hasil simulasi dapat menjadi draf pemberitahuan yang bisa disunting dan disalin. Tidak ada koneksi vendor perpesanan atau pengiriman otomatis.
