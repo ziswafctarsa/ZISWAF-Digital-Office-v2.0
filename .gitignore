@@ -18,3 +18,5 @@ coverage/
 dist-staging/
 supabase/.temp/
 supabase/.branches/
+
+/public/ocr-languages/

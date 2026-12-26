@@ -1,14 +1,11 @@
 import {createWorker,OEM,type Worker} from 'tesseract.js'
 import workerUrl from 'tesseract.js/dist/worker.min.js?url'
 import coreUrl from 'tesseract.js-core/tesseract-core-lstm.wasm.js?url'
-import indUrl from '@tesseract.js-data/ind/4.0.0_best_int/ind.traineddata.gz?url'
-import engUrl from '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?url'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 import {selectOcrPages} from './ocrPolicy'
 
 export type Language='ind'|'eng'|'both'
 export type OcrPage={page:number;text:string;confidence:number}
-const languageAssets={ind:indUrl,eng:engUrl}
 const absolute=(value:string)=>new URL(value,location.href).href
 
 function interruptible<T>(promise:Promise<T>,signal:AbortSignal):Promise<T>{
@@ -40,16 +37,11 @@ export async function recognizeDocument({file,language,range,signal,onProgress,o
       engineDeadline.throwIfAborted()
       if(!worker){
         onProgress('Memuat mesin dan bahasa OCR…',null)
-        const codes:('ind'|'eng')[]=language==='both'?['ind','eng']:[language]
-        const models=await Promise.all(codes.map(async code=>{
-          const response=await fetch(absolute(languageAssets[code]),{signal:engineDeadline})
-          if(!response.ok)throw Error('Model bahasa tidak dapat dimuat.')
-          return {code,data:new Uint8Array(await response.arrayBuffer())}
-        }))
+        const codes=language==='both'?'ind+eng':language
         const init=AbortSignal.any([engineDeadline,AbortSignal.timeout(30000)])
         const loading=new Promise<Worker>((resolve,reject)=>{
-          void createWorker(models,OEM.LSTM_ONLY,{
-            workerPath:absolute(workerUrl),corePath:absolute(coreUrl),workerBlobURL:false, cacheMethod:'none',
+          void createWorker(codes,OEM.LSTM_ONLY,{
+            workerPath:absolute(workerUrl),corePath:absolute(coreUrl),langPath:absolute(import.meta.env.BASE_URL+'ocr-languages/'),workerBlobURL:false, cacheMethod:'none',
             logger:step=>{if(!engineDeadline.aborted&&step.status==='recognizing text')onProgress('Membaca halaman '+page+'…',(position+step.progress)/count)},
             errorHandler:()=>reject(Error('Mesin OCR gagal dimuat atau dijalankan.')),
           }).then(value=>{if(init.aborted)void value.terminate().catch(()=>{});else resolve(value)},reject)

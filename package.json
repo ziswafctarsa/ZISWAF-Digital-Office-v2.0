@@ -14,7 +14,10 @@
     "preview": "vite preview",
     "test": "node --test tests/*.test.ts",
     "check": "npm run test && npm run build",
-    "build:staging": "npm run typecheck && vite build --mode staging"
+    "build:staging": "npm run typecheck && vite build --mode staging",
+    "prebuild": "node scripts/prepare-ocr-assets.mjs",
+    "prebuild:staging": "node scripts/prepare-ocr-assets.mjs",
+    "predev": "node scripts/prepare-ocr-assets.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "5.3.1",
