@@ -20,3 +20,5 @@ Tugas DEMO prioritas tinggi tersimpan dan berpindah dari Terbuka ke Dikerjakan l
 
 ## Rapat dan notulen
 Agenda menjadi sumber jadwal, lokasi, dan visibilitas rapat. Panel Rapat & notulen mencatat peserta, pembahasan, keputusan, serta tindak lanjut. Penyelenggara atau admin dapat menyimpan draf, memfinalisasi, dan membuka kembali dengan konfirmasi. Notulen final mengikuti akses agenda. Draf hanya dapat dibaca oleh penyelenggara dan admin. Agenda yang dibatalkan tetap menyimpan riwayat notulen dalam mode baca saja. Modul mengikuti freeze dan menyertakan notulen di cadangan metadata. Tidak ada undangan eksternal yang dikirim.
+
+Uji Preview staging menggunakan agenda **DEMO Tahap 08 - Rapat dan notulen**. Draf berhasil disimpan dan dimuat ulang, difinalisasi, dibuka kembali tanpa kehilangan isi, lalu difinalisasi lagi. Contoh final tersedia di staging. Seluruh 36 tes dan build lulus. Pemeriksaan production menunjukkan operasi masih dibekukan dan skema notulen belum terpasang.
