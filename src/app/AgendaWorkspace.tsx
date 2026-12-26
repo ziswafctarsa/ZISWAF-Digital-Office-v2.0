@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useState, type FormEvent} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import type {OfficeProfile} from '../lib/officeBackend'
+import {MeetingMinutes} from './MeetingMinutes'
 import {dateLabel, offsetDay, weekStart, wibDay, wibInput, wibTimestamp} from '../domain/officeCalendar'
 
 type Visibility = 'private' | 'division'
@@ -18,6 +19,7 @@ export function AgendaWorkspace({client, profile, writesEnabled, refresh}: {
   const [showCancelled, setShowCancelled] = useState(false)
   const [items, setItems] = useState<EventItem[] | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
+  const [minutesId, setMinutesId] = useState<string | null>(null)
   const [cancelId, setCancelId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -145,6 +147,14 @@ export function AgendaWorkspace({client, profile, writesEnabled, refresh}: {
         <p>{dates.format(new Date(item.starts_at))} – {dates.format(new Date(item.ends_at))} WIB · {item.visibility==='private'?'Pribadi':'Divisi'}{item.cancelled_at?' · Dibatalkan':''}</p>
         {item.location && <p>{item.location}</p>}
         {item.notes && <p className="office-planning-notes">{item.notes}</p>}
+        <div className="stage03-actions">
+          <button type="button" className="secondary" aria-expanded={minutesId===item.id}
+            onClick={()=>setMinutesId(current=>current===item.id?null:item.id)}>
+            {minutesId===item.id?'Tutup notulen':'Rapat & notulen'}
+          </button>
+        </div>
+        {minutesId===item.id&&<MeetingMinutes key={item.id} agendaId={item.id} client={client}
+          canManage={writesEnabled&&!item.cancelled_at&&(item.organizer_id===profile.id||profile.role_id==='administrator')}/>}
         {writesEnabled && !item.cancelled_at && (item.organizer_id===profile.id || profile.role_id==='administrator') &&
           <div className="stage03-actions">
             <button type="button" className="secondary" disabled={busy} onClick={()=>edit(item)}>Edit agenda</button>

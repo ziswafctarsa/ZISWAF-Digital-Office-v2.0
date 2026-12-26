@@ -17,3 +17,6 @@ Alur kirim, teruskan, selesaikan terusan, lalu selesaikan induk lulus melalui RP
 
 ## Hasil uji tugas dan agenda di Preview staging
 Tugas DEMO prioritas tinggi tersimpan dan berpindah dari Terbuka ke Dikerjakan lalu Selesai melalui UI. Agenda DEMO pribadi tersimpan dengan waktu 09.00–10.00 WIB, lokasi berhasil diubah, dan agenda tampil pada minggu yang tepat. Setelah dibatalkan, agenda masih bisa dilihat melalui filter riwayat. Kedua contoh tetap tersedia di staging sebagai data DEMO. Database production terverifikasi masih frozen, dan skema Tugas serta Agenda hanya diterapkan di staging. Seluruh 35 tes dan build lulus.
+
+## Rapat dan notulen
+Agenda menjadi sumber jadwal, lokasi, dan visibilitas rapat. Panel Rapat & notulen mencatat peserta, pembahasan, keputusan, serta tindak lanjut. Penyelenggara atau admin dapat menyimpan draf, memfinalisasi, dan membuka kembali dengan konfirmasi. Notulen final mengikuti akses agenda. Draf hanya dapat dibaca oleh penyelenggara dan admin. Agenda yang dibatalkan tetap menyimpan riwayat notulen dalam mode baca saja. Modul mengikuti freeze dan menyertakan notulen di cadangan metadata. Tidak ada undangan eksternal yang dikirim.
