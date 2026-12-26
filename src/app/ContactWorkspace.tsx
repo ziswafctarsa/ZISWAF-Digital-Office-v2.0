@@ -17,6 +17,7 @@ export function ContactWorkspace({client,profile,writesEnabled,refresh}:{client:
   const [archive,setArchive]=useState(false)
   const [page,setPage]=useState(0)
   const [total,setTotal]=useState(0)
+  const [version,setVersion]=useState(0)
   const [items,setItems]=useState<Contact[]|null>(null)
   const [draft,setDraft]=useState<Draft|null>(null)
   const [confirm,setConfirm]=useState<string|null>(null)
@@ -50,7 +51,7 @@ export function ContactWorkspace({client,profile,writesEnabled,refresh}:{client:
       if(!controller.signal.aborted)setError(reason.message||'Kontak belum dapat dimuat.')
     })
     return()=>controller.abort()
-  },[reload,refresh])
+  },[reload,refresh,version])
 
   function edit(item?:Contact){
     setError('')
@@ -75,7 +76,7 @@ export function ContactWorkspace({client,profile,writesEnabled,refresh}:{client:
       setConfirm(null)
       setDraft(null)
       setMessage(action==='save'?'Kontak tersimpan.':action==='archive'?'Kontak diarsipkan.':'Kontak dipulihkan.')
-      await reload()
+      setVersion(n=>n+1)
     }catch(reason){setError((reason as Error).message||'Perubahan kontak belum tersimpan.')}
     finally{setBusy(false)}
   }
