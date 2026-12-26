@@ -25,3 +25,5 @@ Uji Preview staging menggunakan agenda **DEMO Tahap 08 - Rapat dan notulen**. Dr
 
 ## Direktori kontak
 Menu Kontak di staging mendukung penyimpanan nama, organisasi, jabatan, kategori, email, telepon, dan catatan. Ada pencarian, filter kategori, serta arsip yang bisa dipulihkan. Akses awal bersifat pribadi untuk pemilik dan admin. Pemilik dapat berbagi ke divisinya, sementara perubahan tetap dibatasi ke pemilik atau admin. Direktori tidak mengirim email maupun pesan. Perubahan mengikuti freeze dan disertakan dalam audit serta cadangan metadata.
+
+Uji pada Preview Vercel mencakup tambah kontak DEMO, pencarian organisasi, perubahan jabatan, arsip, dan kembali ke daftar aktif setelah pemulihan. Peralihan filter setelah perubahan diuji ulang setelah perbaikan pembaruan daftar. Kontak fiktif tetap tersedia di staging untuk review. Seluruh 37 tes dan build lulus. Production diperiksa dalam mode freeze dan skema kontak belum diterapkan di sana.
