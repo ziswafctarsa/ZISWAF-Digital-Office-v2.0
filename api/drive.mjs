@@ -24,7 +24,18 @@ function createState(c,email){const data=Buffer.from(JSON.stringify({email,expir
 function readState(c,state,cookie){must(typeof state==='string'&&state.length<4096&&state===cookie,403,'Sesi koneksi tidak valid');const [body,signature]=state.split('.');const expected=sign(c,body);must(typeof signature==='string'&&signature.length===expected.length&&timingSafeEqual(Buffer.from(signature),Buffer.from(expected)),403,'Sesi koneksi tidak valid');const parsed=JSON.parse(Buffer.from(body,'base64url'));must(parsed.expires>Date.now(),403,'Sesi koneksi kedaluwarsa');return parsed}
 async function tokenRequest(c,extra){const response=await fetch('https://oauth2.googleapis.com/token',{method:'POST',body:new URLSearchParams({client_id:c.clientId,client_secret:c.clientSecret,...extra})});must(response.ok,503,'Otorisasi Google Drive perlu diperbarui');return response.json()}
 async function driveToken(c,service){const encrypted=await rpc(service,'office_drive_connection',{p_token:null});must(encrypted,503,'Google Drive belum terhubung. Hubungi administrator.');const response=await tokenRequest(c,{grant_type:'refresh_token',refresh_token:decrypt(c,encrypted)});return response.access_token}
-async function google(token,url,options={}){return fetch(url,{...options,redirect:'manual',headers:{Authorization:'Bearer '+token,...options.headers}})}
+async function google(token,url,options={}){
+ const readOnly=!options.method||options.method==='GET'
+ const attempts=readOnly?3:1
+ for(let attempt=0;attempt<attempts;attempt++){
+  try{
+   return await fetch(url,{...options,redirect:'manual',headers:{Authorization:'Bearer '+token,...options.headers}})
+  }catch{
+   if(attempt===attempts-1)throw new HttpError(502,'Koneksi ke Google Drive terputus. Coba lagi.')
+   await new Promise(resolve=>setTimeout(resolve,250*(attempt+1)))
+  }
+ }
+}
 async function jsonGoogle(token,url,options){const r=await google(token,url,options);must(r.ok,502,'Google Drive belum dapat menyelesaikan permintaan');return r.json()}
 async function generateId(token){const data=await jsonGoogle(token,driveBase+'/files/generateIds?count=1&space=drive&type=files');return data.ids[0]}
 async function metadata(token,id){const response=await google(token,driveBase+'/files/'+encodeURIComponent(id)+'?fields=id,name,mimeType,size,parents,trashed&supportsAllDrives=true');if(response.status===404)return null;must(response.ok,502,'Metadata Drive tidak dapat dibaca');return response.json()}
@@ -39,13 +50,18 @@ async function ensureFolder(service,token,key,name,parent){
  return id
 }
 function yearWib(now=new Date()){return new Intl.DateTimeFormat('en',{timeZone:'Asia/Jakarta',year:'numeric'}).format(now)}
-async function pathFor(service,token,category,year){
+async function pathFor(service,token,category,year,rootId){
  must(Object.hasOwn(categories,category),400,'Register tidak valid')
- const root=await ensureFolder(service,token,'root','ZISWAF Digital Office - '+deploymentEnvironment().toUpperCase(),null)
+ const root=rootId??await ensureFolder(service,token,'root','ZISWAF Digital Office - '+deploymentEnvironment().toUpperCase(),null)
  const parent=await ensureFolder(service,token,'parent:'+category,categories[category],root)
  return ensureFolder(service,token,'year:'+category+':'+year,year,parent)
 }
-async function ensureAll(service,token){const year=yearWib();await Promise.all(Object.keys(categories).map(category=>pathFor(service,token,category,year)));return year}
+async function ensureAll(service,token){
+ const year=yearWib()
+ const root=await ensureFolder(service,token,'root','ZISWAF Digital Office - '+deploymentEnvironment().toUpperCase(),null)
+ for(const category of Object.keys(categories))await pathFor(service,token,category,year,root)
+ return year
+}
 function sessionUrl(location){const url=new URL(location);must(url.protocol==='https:'&&['www.googleapis.com','upload.googleapis.com'].includes(url.hostname)&&url.pathname.startsWith('/upload/drive/v3/files'),502,'Sesi unggahan Google tidak valid');return url.href}
 async function finish(service,token,u){
  const item=await metadata(token,u.provider_id)
