@@ -19,6 +19,8 @@
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "5.3.1",
     "@supabase/supabase-js": "2.120.1",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/ind": "1.0.0",
     "@tiptap/extension-text-align": "3.35.3",
     "@tiptap/extension-text-style": "3.35.3",
     "@tiptap/react": "3.35.3",
@@ -29,7 +31,8 @@
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "tesseract.js": "7.0.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3",
