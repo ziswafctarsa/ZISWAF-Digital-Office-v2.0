@@ -39,6 +39,7 @@ Surat **Terbatas** hanya muncul bagi pihak yang menerima akses sesuai kewenangan
 | **Laporan**, **Audit Log**, **Arsip Historis** | Gunakan filter untuk menentukan cakupan sebelum mengekspor atau membuka detail sumber. |
 | **OCR Dokumen** dan **Sat-set PDF** | Baca teks dari scan atau jalankan operasi PDF di browser. Periksa teks hasil OCR, terutama nama, angka dan tanggal. |
 | **TTE DEMO** dan **Pemberitahuan DEMO** | Gunakan dokumen dan pesan fiktif untuk simulasi keputusan TTE serta kotak uji internal. WhatsApp eksternal ditunda. |
+| **Bukti Setor Zakat** | Administrator mengisi identitas, menambah baris setoran bila perlu, lalu memeriksa pratinjau. Nomor diberikan saat bukti diterbitkan. Buka bukti tersimpan untuk mengunduh Word atau PDF. |
 
 ## Pemeriksaan administrator
 

@@ -1,4 +1,4 @@
-import {useState, type FormEvent} from 'react'
+import {useEffect, useRef, useState, type FormEvent} from 'react'
 import {Download,ReceiptText,Plus,Trash2} from 'lucide-react'
 import {downloadBlob} from './letterExport'
 import {amountWords,LAST_RECEIPT_NUMBER,money,nextReceiptNumber,receiptNotes,receiptPrayer,receiptRows,receiptItems,receiptTotal,receiptAddress,receiptPhone,emptyReceiptItem,type Receipt,type ReceiptFields,type ReceiptItem} from './receipt'
@@ -15,44 +15,77 @@ const personalInputs:[Exclude<keyof ReceiptFields,'items'>,string,boolean?][]=[[
 const signerInputs:[Exclude<keyof ReceiptFields,'items'>,string,boolean?][]=[['words','Terbilang'],['amil','Nama petugas amil',true],['depositor','Nama penyetor (jika berbeda)']]
 const itemInputs:[keyof ReceiptItem,string][]=[['object','Objek ZIS'],['description','Uraian / Jenis zakat'],['via','VIA / Kanal pembayaran'],['amount','Jumlah zakat (Rp)']]
 
-export function ReceiptPage(){
- const [records,setRecords]=useState(loadReceipts),[fields,setFields]=useState(blank),[selected,setSelected]=useState<Receipt|null>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[fullSize,setFullSize]=useState(false)
+export type ReceiptStorage = {
+ list(signal:AbortSignal):Promise<Receipt[]>
+ issue(id:string,fields:ReceiptFields):Promise<Receipt>
+}
+
+export function ReceiptPage({storage,writesEnabled=true}:{storage?:ReceiptStorage;writesEnabled?:boolean}={}){
+ const [records,setRecords]=useState(()=>storage?[]:loadReceipts()),[fields,setFields]=useState(blank),[selected,setSelected]=useState<Receipt|null>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[fullSize,setFullSize]=useState(false)
+ const [loading,setLoading]=useState(Boolean(storage)),[listError,setListError]=useState('')
+ const pending=useRef<{data:string;id:string}|null>(null)
+ const editingLocked=Boolean(selected)||busy||!writesEnabled
+ useEffect(()=>{
+  if(!storage)return
+  const controller=new AbortController()
+  setLoading(true)
+  setListError('')
+  void storage.list(controller.signal).then(
+   result=>{if(!controller.signal.aborted)setRecords(result)},
+   ()=>{if(!controller.signal.aborted)setListError('Arsip penerbitan belum dapat dimuat.')},
+  ).finally(()=>{if(!controller.signal.aborted)setLoading(false)})
+  return ()=>controller.abort()
+ },[storage])
  const actual=selected?.fields||fields
  const items=receiptItems(actual),total=receiptTotal(actual)
- const last=records[0]?.number||LAST_RECEIPT_NUMBER
+ const last=records[0]?.number||(storage?'—':LAST_RECEIPT_NUMBER)
  let next='';try{next=nextReceiptNumber(last,fields.date)}catch{/* Display validation on issue. */}
- const number=selected?.number||next||'[Nomor belum tersedia]'
+ const number=selected?.number||(storage?'[Nomor diberikan saat terbit]':next||'[Nomor belum tersedia]')
  const change=(key:Exclude<keyof ReceiptFields,'items'>,value:string)=>setFields(old=>({...old,[key]:value}))
  const changeItems=(update:(items:ReceiptItem[])=>ReceiptItem[])=>setFields(old=>{const updated=update(receiptItems(old));const result={...old,...updated[0],items:updated};return {...result,words:amountWords(receiptTotal(result))}})
  const changeItem=(index:number,key:keyof ReceiptItem,value:string)=>changeItems(old=>old.map((item,i)=>i===index?{...item,[key]:value}:item))
- const issue=(e:FormEvent)=>{
+ const issue=async(e:FormEvent)=>{
   e.preventDefault();setMessage('')
+  if(!writesEnabled||busy||selected)return
+  setBusy(true)
   try{
    if(items.some(item=>!item.object.trim()||!item.description.trim()||!item.via.trim()||!Number.isSafeInteger(Number(item.amount))||Number(item.amount)<=0)||!amountWords(total))throw Error('Lengkapi setiap baris zakat. Jumlah harus berupa rupiah bulat yang positif.')
+   const complete={...fields,words:fields.words.trim()||amountWords(total),depositor:fields.depositor.trim()||fields.name}
+   if(storage){
+    const data=JSON.stringify(complete)
+    if(pending.current?.data!==data)pending.current={data,id:crypto.randomUUID()}
+    const receipt=await storage.issue(pending.current.id,complete)
+    pending.current=null
+    setRecords(latest=>[receipt,...latest.filter(item=>item.number!==receipt.number)])
+    setSelected(receipt)
+    setMessage('Bukti Setor Zakat diterbitkan dan disimpan di database.')
+    return
+   }
    const latest=loadReceipts()
-   const record={number:nextReceiptNumber(latest[0]?.number||LAST_RECEIPT_NUMBER,fields.date),fields:{...fields,words:fields.words.trim()||amountWords(total),depositor:fields.depositor.trim()||fields.name}}
+   const record={number:nextReceiptNumber(latest[0]?.number||LAST_RECEIPT_NUMBER,fields.date),fields:complete}
    const updated=[record,...latest];localStorage.setItem(storageKey,JSON.stringify(updated));setRecords(updated);setSelected(record);setMessage('Bukti Setor Zakat diterbitkan dan disimpan pada browser ini.')
   }catch(error){setMessage(error instanceof Error?error.message:'Penerbitan gagal.')}
+  finally{setBusy(false)}
  }
  const download=async(format:'pdf'|'docx')=>{if(!selected)return;setBusy(true);setMessage('');try{const blob=await(format==='pdf'?createReceiptPdf(selected):createReceiptWord(selected));downloadBlob(blob,`Bukti-Setor-Zakat-${selected.number.split('/')[0]}.${format}`)}catch{setMessage('Unduhan gagal. Silakan coba kembali.')}finally{setBusy(false)}}
- const renderField=([key,label,required]:typeof personalInputs[number])=><label key={key} className={['address','words'].includes(key)?'full':undefined}>{label}<input type={key==='date'?'date':'text'} required={required} value={actual[key]} disabled={!!selected} onChange={e=>change(key,e.target.value)}/></label>
+ const renderField=([key,label,required]:typeof personalInputs[number])=><label key={key} className={['address','words'].includes(key)?'full':undefined}>{label}<input type={key==='date'?'date':'text'} required={required} value={actual[key]} disabled={editingLocked} onChange={e=>change(key,e.target.value)}/></label>
  return <>
-  <div className="page-heading"><div><h1>Bukti Setor Zakat</h1><p>Terbitkan bukti setoran, lihat arsip lokal, dan unduh dokumen.</p></div><button className="secondary" onClick={()=>{setSelected(null);setFields(blank());setMessage('')}}><Plus size={16}/> Baru</button></div>
+  <div className="page-heading"><div>{!storage&&<h1>Bukti Setor Zakat</h1>}<p>Terbitkan bukti setoran, lihat arsip, dan unduh dokumen.</p></div><button className="secondary" disabled={busy||!writesEnabled} onClick={()=>{setSelected(null);setFields(blank());setMessage('')}}><Plus size={16}/> Baru</button></div>
   <div className="receipt-workspace">
    <form className="panel editor-form" onSubmit={issue}>
     <h2>{selected?'Bukti telah diterbitkan':'Data setoran'}</h2><p>Nomor terakhir: {last}</p><div className="receipt-next">{number}</div>
     <div className="form-grid">{personalInputs.map(renderField)}</div>
     <fieldset className="receipt-items"><legend>Rincian zakat</legend>
      {items.map((item,index)=><div className="receipt-item-editor" key={index}>
-      <div className="receipt-item-heading"><strong>Setoran {index+1}</strong>{!selected&&items.length>1&&<button className="icon-btn" type="button" aria-label={'Hapus setoran '+(index+1)} onClick={()=>changeItems(old=>old.filter((_,i)=>i!==index))}><Trash2 size={16}/></button>}</div>
-      <div className="form-grid">{itemInputs.map(([key,label])=><label key={key}>{label}<input aria-label={`${label} setoran ${index+1}`} type={key==='amount'?'number':'text'} min={key==='amount'?1:undefined} step={key==='amount'?1:undefined} required value={item[key]} disabled={!!selected} onChange={e=>changeItem(index,key,e.target.value)}/></label>)}</div>
+      <div className="receipt-item-heading"><strong>Setoran {index+1}</strong>{!editingLocked&&items.length>1&&<button className="icon-btn" type="button" aria-label={'Hapus setoran '+(index+1)} onClick={()=>changeItems(old=>old.filter((_,i)=>i!==index))}><Trash2 size={16}/></button>}</div>
+      <div className="form-grid">{itemInputs.map(([key,label])=><label key={key}>{label}<input aria-label={`${label} setoran ${index+1}`} type={key==='amount'?'number':'text'} min={key==='amount'?1:undefined} step={key==='amount'?1:undefined} required value={item[key]} disabled={editingLocked} onChange={e=>changeItem(index,key,e.target.value)}/></label>)}</div>
      </div>)}
-     {!selected&&<button className="secondary" type="button" onClick={()=>changeItems(old=>[...old,emptyReceiptItem()])}><Plus size={16}/> Tambah baris zakat</button>}
+     {!selected&&<button className="secondary" type="button" disabled={editingLocked||Boolean(storage)&&items.length>=50} onClick={()=>changeItems(old=>[...old,emptyReceiptItem()])}><Plus size={16}/> Tambah baris zakat</button>}
      <div className="receipt-total"><span>Total setoran</span><strong>{money(total)}</strong></div>
     </fieldset>
     <div className="form-grid">{signerInputs.map(renderField)}</div>
-    {selected?<div className="editor-actions"><button type="button" className="primary" disabled={busy} onClick={()=>void download('pdf')}><Download size={16}/> Unduh PDF</button><button type="button" className="secondary" disabled={busy} onClick={()=>void download('docx')}><Download size={16}/> Unduh Word</button></div>:<button className="primary" type="submit"><ReceiptText size={16}/> Terbitkan Bukti Setor Zakat</button>}
-    {message&&<p role="status">{message}</p>}<small>Data dan urutan nomor tersimpan pada browser ini. Integrasi penomoran pusat menyusul Tahap 02.</small>
+    {selected?<div className="editor-actions"><button type="button" className="primary" disabled={busy} onClick={()=>void download('pdf')}><Download size={16}/> Unduh PDF</button><button type="button" className="secondary" disabled={busy} onClick={()=>void download('docx')}><Download size={16}/> Unduh Word</button></div>:<button className="primary" type="submit" disabled={busy||loading||!writesEnabled}><ReceiptText size={16}/> Terbitkan Bukti Setor Zakat</button>}
+    {message&&<p role="status">{message}</p>}{!writesEnabled&&<p>Penerbitan dijeda selama freeze.</p>}<small>{storage?'Database memberikan nomor saat bukti diterbitkan.':'Data dan urutan nomor tersimpan pada browser ini.'}</small>
    </form>
    <section className="receipt-preview panel"><div className="receipt-preview-heading"><h2>Pratinjau</h2><small>A4 · Margin 20 mm</small><button className="secondary receipt-zoom" type="button" aria-pressed={fullSize} onClick={()=>setFullSize(!fullSize)}>{fullSize?"Sesuaikan layar":"Ukuran asli (100%)"}</button></div><div className={"receipt-sheet-scroll"+(fullSize?" receipt-sheet-full":"")}><div className="receipt-sheet">
     <article className="receipt-paper">
@@ -66,6 +99,6 @@ export function ReceiptPage(){
     </article>
    </div></div></section>
   </div>
-  <section className="panel receipt-history"><h2>Arsip penerbitan lokal ({records.length})</h2>{records.length?records.map(record=><button key={record.number} className="secondary" onClick={()=>{setSelected(record);setMessage('')}}>{record.number} · {record.fields.name} · {money(receiptTotal(record.fields))}</button>):<p>Belum ada bukti setoran yang diterbitkan.</p>}</section>
+  <section className="panel receipt-history"><h2>Arsip penerbitan{storage?'':' lokal'} ({records.length})</h2>{loading?<p role="status">Memuat arsip penerbitan…</p>:listError?<p role="alert">{listError}</p>:records.length?records.map(record=><button key={record.number} className="secondary" disabled={busy} onClick={()=>{setSelected(record);setMessage('')}}>{record.number} · {record.fields.name} · {money(receiptTotal(record.fields))}</button>):<p>Belum ada bukti setoran yang diterbitkan.</p>}</section>
  </>
 }

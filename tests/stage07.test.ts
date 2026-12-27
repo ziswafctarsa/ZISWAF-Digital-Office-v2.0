@@ -20,9 +20,20 @@ test('release freeze, archive import idempotency and cumulative numbering are en
   assert.equal((await put(row)).rows[0].result.changed,1)
   assert.equal((await put(row)).rows[0].result.changed,0)
   await assert.rejects(db.query('update public.historical_archive set subject=\'x\''),/permission denied/)
+  const demoReceipt='30000000-0000-4000-8000-000000000001', officialReceipt='30000000-0000-4000-8000-000000000002'
+  const receipt={date:'2026-12-23',name:'Muzaki DEMO',period:'Desember 2026',address:'Contoh',contact:'demo@example.invalid',amil:'Amil DEMO',words:'Tiga puluh ribu rupiah',
+   items:[{object:'Zakat',description:'Zakat pertama',via:'Transfer',amount:'10000'},{object:'Zakat',description:'Zakat kedua',via:'Tunai',amount:'20000'}]}
+  const issue=(id:string,data=receipt)=>db.query('select public.office_issue_zakat_receipt($1,$2::jsonb)',[id,JSON.stringify(data)])
+  await assert.rejects(issue(demoReceipt,{...receipt,items:[{...receipt.items[0],amount:'0'}]}),/jumlah zakat/)
+  await issue(demoReceipt)
+  await issue(demoReceipt)
+  assert.deepEqual((await db.query('select number from public.zakat_receipts where id=$1',[demoReceipt])).rows,[{number:'DEMO-05.001/ZISWAF-CTARSA/XII/2026'}])
+  assert.equal((await db.query('select position from public.zakat_receipt_items where receipt_id=$1',[demoReceipt])).rows.length,2)
   await db.exec('reset role');await db.query("select set_config('request.jwt.claim.sub',$1,false)",[staff]);await db.exec('set role authenticated')
   assert.equal((await db.query('select * from public.historical_archive')).rows.length,0)
   await assert.rejects(put(row),/administrator/)
+  await assert.rejects(issue(officialReceipt),/administrator/)
+  assert.equal((await db.query('select id from public.zakat_receipts')).rows.length,0)
   await db.exec('reset role');await db.exec("update office_private.release_state set environment='production',writes_enabled=false; insert into office_private.document_counters values ('03',0,468);")
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[actor]);await db.exec('set role authenticated')
   const currentRelease=()=>db.query<{release:{environment:string;writes_enabled:boolean;secretariat_modules_ready:boolean}}>('select public.office_release_status() release')
@@ -35,7 +46,13 @@ test('release freeze, archive import idempotency and cumulative numbering are en
   const draft={category_id:'outgoing',type_code:'surat-dinas',subject:'DEMO',party:'Mitra fiktif',document_date:'2026-12-23',classification:'internal',note:''}
   const save=()=>db.query('select public.office_save_document($1,null,$2::jsonb)',[doc,JSON.stringify(draft)])
   await assert.rejects(save(),/freeze/)
+  await assert.rejects(issue(officialReceipt),/freeze/)
   await db.exec('reset role');await db.exec('update office_private.release_state set writes_enabled=true');await db.exec('set role authenticated')
+  await assert.rejects(issue(officialReceipt),/Nomor terakhir/)
+  await db.exec("reset role; insert into office_private.document_counters values ('05',0,273); set role authenticated;")
+  await issue(officialReceipt)
+  await issue(officialReceipt)
+  assert.deepEqual((await db.query('select number from public.zakat_receipts where id=$1',[officialReceipt])).rows,[{number:'05.274/ZISWAF-CTARSA/XII/2026'}])
   await save();await db.query("select public.office_document_action($1,0,'submit')",[doc]);const approved=await db.query<{number:string}>("select number from public.office_document_action($1,1,'approve')",[doc]);assert.match(approved.rows[0].number,/^03\.469\/ZISWAF-CTARSA\//)
   const snapshot=(await db.query<{id:string}>('select public.office_backup_create() id')).rows[0].id
   const counts=(await db.query<{counts:Record<string,number>}>('select public.office_backup_verify($1) counts',[snapshot])).rows[0].counts;assert.equal(counts['public.historical_archive'],2)
