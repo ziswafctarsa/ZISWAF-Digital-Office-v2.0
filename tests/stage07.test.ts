@@ -25,6 +25,12 @@ test('release freeze, archive import idempotency and cumulative numbering are en
   await assert.rejects(put(row),/administrator/)
   await db.exec('reset role');await db.exec("update office_private.release_state set environment='production',writes_enabled=false; insert into office_private.document_counters values ('03',0,468);")
   await db.query("select set_config('request.jwt.claim.sub',$1,false)",[actor]);await db.exec('set role authenticated')
+  const currentRelease=()=>db.query<{release:{environment:string;writes_enabled:boolean;secretariat_modules_ready:boolean}}>('select public.office_release_status() release')
+  assert.equal((await currentRelease()).rows[0].release.secretariat_modules_ready,true)
+  assert.equal((await currentRelease()).rows[0].release.writes_enabled,false)
+  await db.exec('reset role; begin; alter table public.office_document_monitoring rename to office_document_monitoring_test; set local role authenticated;')
+  assert.equal((await currentRelease()).rows[0].release.secretariat_modules_ready,false)
+  await db.exec('rollback; set role authenticated;')
   assert.equal((await put({...row,source_key:'workbook:actual'})).rows[0].result.changed,1)
   const draft={category_id:'outgoing',type_code:'surat-dinas',subject:'DEMO',party:'Mitra fiktif',document_date:'2026-12-23',classification:'internal',note:''}
   const save=()=>db.query('select public.office_save_document($1,null,$2::jsonb)',[doc,JSON.stringify(draft)])

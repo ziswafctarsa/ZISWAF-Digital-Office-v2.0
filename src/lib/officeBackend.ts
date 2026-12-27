@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 export const officeEnvironment=import.meta.env?.VITE_APP_MODE==='production'?'production':'staging'
-export type OfficeRelease={environment:'staging'|'production';writes_enabled:boolean;updated_at:string}
+export type OfficeRelease={environment:'staging'|'production';writes_enabled:boolean;updated_at:string;secretariat_modules_ready?:boolean}
 export type OfficeRole='administrator'|'secretariat'|'staff'|'leadership'|'reviewer'
 export type OfficeProfile={id:string;display_name:string;role_id:OfficeRole;division_id:string;active:boolean}
 export const officeRoleLabels:Record<OfficeRole,string>={administrator:'Administrator',secretariat:'Sekretariat',staff:'Staf',leadership:'Pimpinan',reviewer:'Pemeriksa'}
