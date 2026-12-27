@@ -29,6 +29,7 @@
 | 8 | Sekretariat terpadu P1: disposisi bertingkat, tugas, agenda, rapat/notulen, kontak, monitoring kontrak dan proposal | Review modul per modul; fitur diaktifkan setelah tes | Belum mulai |
 | 9 | Advanced P2: OCR, TTE, integrasi email/WA, AI drafting | Business case, kebijakan privasi, biaya dan vendor disetujui | Opsional |
 | 10 | Uji ulang alur utama dan perbaiki regresi dengan data DEMO | Tes dan build lulus, Vercel Preview terverifikasi, production tetap freeze | [Hasil uji](STAGE-10.md) |
+| 11 | Persiapan operasional di staging, panduan pengguna, latihan lintas peran dan rollback | Panduan tersedia, lima peran dan rollback terverifikasi, production tetap freeze | [Hasil latihan](STAGE-11.md) |
 
 Tahap 3 dibangun dengan nomor sintetis di staging sampai aturan resmi disahkan; jangan menerbitkan nomor riil sebelum tahap 6–7. Fondasi antarmuka dan data model dapat disiapkan secara modular, tetapi urutan gerbang tetap dijaga. Tahap 4 termasuk paritas fitur Sat-set PDF sebelum cutover.
 
