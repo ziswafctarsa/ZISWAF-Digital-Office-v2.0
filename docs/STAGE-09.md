@@ -22,3 +22,6 @@ Menu Pemberitahuan DEMO membawa draf dari simulasi TTE, memungkinkan penyuntinga
 Konfigurasi Preview saja: `OFFICE_EXTERNAL_TEST_ENABLED`, `SUPABASE_SECRET_KEY`, `OFFICE_TEST_SMTP_URL` (SMTPS kredensial akun pengirim), `OFFICE_TEST_EMAIL_FROM`, `OFFICE_TEST_EMAIL_TO`, dan untuk nomor tes Meta, `OFFICE_TEST_WA_PHONE_ID`, `OFFICE_TEST_WA_TOKEN`, `OFFICE_TEST_WA_API_VERSION`, `OFFICE_TEST_WA_TO`. Aktifkan setelah akun pengirim resmi dan tujuan tes diverifikasi. Jangan menyimpan nilai ini di GitHub atau variabel browser.
 
 Asisten draf menyediakan template lokal. Opsi AI hanya memakai contoh fiktif tetap dengan `OFFICE_TEST_AI_ENABLED`, `OFFICE_TEST_AI_MODEL`, dan `OPENAI_API_KEY` yang perlu persetujuan akun dan biaya. Data arsip tidak masuk ke permintaan AI. TTE tersertifikasi tetap menunggu vendor yang disetujui.
+
+## Uji pemberitahuan di staging
+Draf hasil persetujuan TTE DEMO berhasil dibuka di Pemberitahuan DEMO. Pesan Email dari draf itu dan pesan WhatsApp dari template fiktif berhasil masuk kotak uji serta tampil di riwayat. Semua 41 tes dan build lulus. Akun SMTP, nomor pengirim sandbox Meta, model AI berbayar, dan penyedia TTE tersertifikasi belum tersedia untuk aktivasi. Pengiriman eksternal ke tujuan tes belum dilakukan. Production lokal tetap menampilkan mode freeze.
