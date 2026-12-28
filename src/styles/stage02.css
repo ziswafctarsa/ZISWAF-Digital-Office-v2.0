@@ -467,3 +467,103 @@ tbody tr td{transition:background-color .14s ease}
  .pdf-editor-group{width:100%}
  .pdf-editor-group>button,.pdf-editor-group>label{flex:1 1 auto}
 }
+
+/* Standarisasi seluruh kotak upload, tombol-label, dan pencegahan overlap di seluruh halaman */
+.stage03-modal .stage03-dialog{padding:20px 24px 30px}
+.stage03-modal .stage03-actions:last-child{margin-bottom:0;padding-top:6px}
+
+.stage03-dialog label.upload,
+label.upload,
+label.satset-picker{
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ text-align:center;
+ gap:8px;
+ width:100%;
+ margin:6px 0;
+ padding:22px 18px;
+ border:1.5px dashed #9cb8d4;
+ border-radius:11px;
+ background:var(--soft);
+ color:var(--blue);
+ cursor:pointer;
+ transition:border-color .16s ease,background-color .16s ease;
+}
+.stage03-dialog label.upload:hover,
+label.upload:hover,
+label.satset-picker:hover{
+ border-color:var(--primary);
+ background:var(--hover);
+}
+.stage03-dialog label.upload strong,
+label.upload strong,
+label.satset-picker strong{
+ font-size:13.5px;
+ font-weight:700;
+ color:var(--blue);
+}
+.stage03-dialog label.upload small,
+label.upload small,
+label.satset-picker small{
+ font-size:11.5px;
+ font-weight:450;
+ color:var(--muted);
+ line-height:1.5;
+ max-width:440px;
+}
+.upload-trigger{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ margin-top:4px;
+ padding:7px 14px;
+ border-radius:7px;
+ border:1px solid var(--line);
+ background:var(--surface);
+ color:var(--text);
+ font-size:12px;
+ font-weight:650;
+}
+label.satset-picker input[type="file"],
+.migration-upload input[type="file"],
+.signature-upload-label input[type="file"]{
+ width:auto;
+ max-width:100%;
+ padding:4px 0;
+ border:0;
+ background:transparent;
+ font-size:12px;
+ color:var(--muted);
+}
+input[type="file"]::file-selector-button{
+ margin-right:10px;
+ padding:6px 12px;
+ border:1px solid var(--line);
+ border-radius:7px;
+ background:var(--surface);
+ color:var(--text);
+ font:inherit;
+ font-size:12px;
+ font-weight:650;
+ cursor:pointer;
+}
+input[type="file"]::file-selector-button:hover{
+ background:var(--hover);
+ border-color:var(--blue);
+}
+label.secondary,
+.stage03-dialog label.secondary{
+ display:inline-flex;
+ flex-direction:row;
+ align-items:center;
+ justify-content:center;
+ gap:8px;
+ width:auto;
+ margin:0;
+ cursor:pointer;
+}
+.panel,.ops-panel,.register-panel{min-width:0}
+.detail-grid>div{min-width:0}
+.detail-grid dd{overflow-wrap:anywhere}
