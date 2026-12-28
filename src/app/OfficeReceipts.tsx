@@ -3,8 +3,11 @@ import type {SupabaseClient} from '@supabase/supabase-js'
 import {ReceiptPage, type ReceiptStorage} from '../features/ReceiptPage'
 import {emptyReceiptItem, receiptItems, type Receipt} from '../features/receipt'
 
-const columns='number,receipt_date,period,muzaki_name,npwz,npwp,address,contact,amil,depositor,amount_words,zakat_receipt_items(position,object,description,channel,amount_rupiah)'
+const columns='id,number,receipt_date,period,muzaki_name,npwz,npwp,address,contact,amil,depositor,amount_words,cancelled_at,cancellation_reason,zakat_receipt_items(position,object,description,channel,amount_rupiah)'
 type StoredReceipt = {
+  id:string
+  cancelled_at:string|null
+  cancellation_reason:string|null
   number:string|null
   receipt_date:string
   period:string
@@ -30,7 +33,7 @@ function asReceipt(row:StoredReceipt):Receipt {
   const items=[...row.zakat_receipt_items].sort((a,b)=>a.position-b.position)
     .map(item=>({object:item.object,description:item.description,via:item.channel,amount:String(item.amount_rupiah)}))
   return {
-    number:row.number,
+    id:row.id,number:row.number,cancelledAt:row.cancelled_at||undefined,cancellationReason:row.cancellation_reason||undefined,
     fields:{
       date:row.receipt_date,period:row.period,name:row.muzaki_name,npwz:row.npwz||'',npwp:row.npwp||'',
       address:row.address||'',contact:row.contact||'',amil:row.amil||'',depositor:row.depositor||'',
@@ -50,6 +53,18 @@ export function OfficeReceipts({client,writesEnabled}:{client:SupabaseClient;wri
         receipts.push(...(data as StoredReceipt[]).map(asReceipt))
         if(data.length<1000)return receipts
       }
+    },
+    async lastNumber(signal){
+      const {data,error}=await client.rpc('office_zakat_receipt_last_number').abortSignal(signal)
+      if(error)throw new Error(error.message)
+      return data as string|null
+    },
+    async cancel(id,reason){
+      const cancelled=await client.rpc('office_cancel_zakat_receipt',{p_id:id,p_reason:reason})
+      if(cancelled.error)throw new Error(cancelled.error.message)
+      const {data,error}=await client.from('zakat_receipts').select(columns).eq('id',id).single()
+      if(error)throw new Error('Status bukti belum dapat dibaca. Muat ulang arsip penerbitan.')
+      return asReceipt(data as StoredReceipt)
     },
     async issue(id,fields){
       const result=await client.rpc('office_issue_zakat_receipt',{p_id:id,p_data:{

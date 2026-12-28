@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {officeStatusLabels,type OfficeDocument,type OfficeRelease} from '../lib/officeBackend'
-import {ExternalLink,FileText} from 'lucide-react'
+import {ExternalLink,Eye,FileText} from 'lucide-react'
 import {historicalCalendarDate} from '../lib/migration'
 
 type ArchiveRecord={id:string;source_key:string;source_name:string;source_row:number|null;record_kind:'document'|'file';category_id:string;original_number:string;original_type:string;mapped_type:string;subject:string;party:string;document_date:string|null;raw_date:string;flags:string[];raw?:Record<string,string>;attachments?:{id:string;url:string;name:string;verification:string;evidence:string}[]}
@@ -119,14 +119,14 @@ export function RegisterHistory({client,categoryId,registerLabel,query,refresh,c
        <span><strong>{document.subject}</strong><small>{document.number||'Draf'}</small></span>
       </button></td>
       <td data-label="Pengirim / penerima">{document.party||'—'}</td><td data-label="Jenis">{current.typeFor(document)}</td>
-      <td data-label="Tanggal surat">{date||'—'}</td>{!categoryId&&<td data-label="Register">{categoryLabels?.[document.category_id]||document.category_id}</td>}
+      <td data-label="Tanggal surat">{dateText(date)||'—'}</td>{!categoryId&&<td data-label="Register">{categoryLabels?.[document.category_id]||document.category_id}</td>}
       <td data-label="Status"><span className={'badge '+document.status}><i/>{officeStatusLabels[document.status]||document.status}</span></td>
      </tr>:record&&<tr key={'history-'+record.id}>
       <td><button className="letter-cell" onClick={()=>void open(record.id)}>{current&&<span className="file-icon blue"><FileText size={17}/></span>}<span>
        <strong>{record.subject||'Perihal belum tercatat'}</strong><small>{record.original_number||'Nomor belum tercatat'}</small>
       </span></button></td>
       <td data-label="Pengirim / penerima">{record.party||'—'}</td>{current&&<td data-label="Jenis">{record.mapped_type||record.original_type||'—'}</td>}
-      <td data-label="Tanggal surat">{date||'—'}</td>{!categoryId&&<td data-label="Register">{categoryLabels?.[record.category_id]||record.category_id}</td>}
+      <td data-label="Tanggal surat">{recordDateText(record)}</td>{!categoryId&&<td data-label="Register">{categoryLabels?.[record.category_id]||record.category_id}</td>}
       <td data-label="Sumber">{current&&<span className="badge archived">Riwayat</span>}{' '}{record.record_kind==='file'?'Inventaris Drive':'Register lama'}</td>
      </tr>)}</tbody>
    </table></div>
@@ -157,6 +157,11 @@ function dateText(value:string|undefined){
  return iso?displayDate.format(new Date(iso+'T00:00:00Z')):value?'Tanggal perlu diperiksa':''
 }
 
+function recordDateText(record:ArchiveRecord){
+ if(record.document_date)return dateText(record.document_date)
+ return record.raw_date?'Tanggal perlu diperiksa':'Tanggal belum tercatat'
+}
+
 function timestampText(value:string|undefined){
  if(!value)return ''
  const date=new Date(value)
@@ -165,6 +170,7 @@ function timestampText(value:string|undefined){
 
 function HistoryDetails({record,register,onClose}:{record:ArchiveRecord;register:string;onClose:()=>void}){
  const raw=record.raw||{}
+ const [preview,setPreview]=useState<{url:string;name:string}|null>(null)
  const origin=record.record_kind==='file'?'Inventaris Google Drive':'Register lama'
  const status=(raw.status||'').trim()
  const statusText=status?({proses:'Dalam proses',selesai:'Selesai',arsip:'Diarsipkan',draft:'Draf'}[status.toLowerCase()]||status):''
@@ -175,7 +181,7 @@ function HistoryDetails({record,register,onClose}:{record:ArchiveRecord;register
   ['Penerima',raw.kepada],
   ['Pihak',raw.dari||raw.kepada?'':raw.pihak||record.party],
   ['Jenis surat',record.mapped_type||record.original_type],
-  ['Tanggal surat',dateText(record.document_date||raw.tglSurat||raw.tanggal||record.raw_date)||'Tanggal belum tercatat'],
+  ['Tanggal surat',recordDateText(record)],
   ['Tanggal diterima',dateText(raw.tglTerima)],
   ['Status pada register lama',statusText],
   ['Sumber',origin],
@@ -204,12 +210,30 @@ function HistoryDetails({record,register,onClose}:{record:ArchiveRecord;register
     <section className="history-detail-section"><h3>File sumber</h3>
      {record.attachments?.length?record.attachments.map((attachment,index)=>{
       const href=safeLink(attachment.id)
+      const name=attachment.name||raw.berkasNama||raw.file_name||'File sumber'
+      const previewable=href&&(
+       /\.(pdf|png|jpe?g|webp|gif|bmp|tiff?|heic|avif)(?=$|[?#])/i.test(name)||
+       (record.record_kind==='file'&&/^(image\/|application\/pdf$)/i.test(raw.mime_type||''))
+      )
+      let previewUrl=href.replace(/\/view$/,'/preview')
+      if(href){
+       try{
+        const resource=new URL(attachment.url||raw.berkasUrl).searchParams.get('resourcekey')
+        if(resource&&/^[A-Za-z0-9_-]{1,150}$/.test(resource))previewUrl+='?resourcekey='+encodeURIComponent(resource)
+       }catch{/* A canonical link can still be used without a resource key. */}
+      }
       return <div className="history-file" key={attachment.id+'-'+index}><FileText size={18} aria-hidden="true"/>
        <div>{href?<a href={href} target="_blank" rel="noopener noreferrer">{attachment.name||'Buka file Drive'}<ExternalLink size={14} aria-hidden="true"/></a>:<span>{attachment.name||'File sumber'}</span>}
         {attachment.verification!=='verified'&&<p>Akses file perlu diperiksa.</p>}
        </div>
+      {previewable&&<button className="secondary" onClick={()=>setPreview({url:previewUrl,name})}><Eye size={16}/> Pratinjau</button>}
       </div>
      }):<p>Tautan file belum tercatat.</p>}
+     {preview&&<div className="history-preview">
+      <div className="drive-heading"><h3>{preview.name}</h3><button className="secondary" onClick={()=>setPreview(null)}>Tutup pratinjau</button></div>
+      <iframe key={preview.url} src={preview.url} title={'Pratinjau '+preview.name} referrerPolicy="no-referrer"/>
+      <p>Jika Google Drive meminta akses, buka tautan file dengan akun yang memiliki izin.</p>
+     </div>}
     </section>
     {flagText.length>0&&<section className="history-detail-section"><h3>Catatan data migrasi</h3>
      <ul className="history-flags">{flagText.map((flag,index)=><li key={index}>{flag}</li>)}</ul>
