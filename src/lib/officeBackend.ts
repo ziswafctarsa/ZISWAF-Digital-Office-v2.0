@@ -5,6 +5,9 @@ export type OfficeRelease={environment:'staging'|'production';writes_enabled:boo
 export type OfficeRole='administrator'|'secretariat'|'staff'|'leadership'|'reviewer'
 export type OfficeProfile={id:string;display_name:string;role_id:OfficeRole;division_id:string;active:boolean}
 export const officeRoleLabels:Record<OfficeRole,string>={administrator:'Administrator',secretariat:'Sekretariat',staff:'Staf',leadership:'Pimpinan',reviewer:'Pemeriksa'}
+export function canReadRegisterHistory(role:OfficeRole,categoryId:string){
+ return role==='administrator'||(role==='secretariat'&&categoryId!=='proposal')
+}
 export type OfficeCategory={id:string;label:string;number_family:string}
 export type OfficeType={category_id:string;code:string;label:string;active:boolean}
 export type OfficeDocument={id:string;category_id:string;type_code:string;number:string|null;subject:string;party:string;document_date:string;status:string;classification:string;note:string;expires_on:string|null;created_by:string;assigned_to?:string|null;revision:number;archived_previous_status:string|null;template_id:string|null;draft_content:unknown}
