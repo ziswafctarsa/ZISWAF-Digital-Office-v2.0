@@ -63,9 +63,9 @@ export function OfficeQueue({pending,assignments,documents,categories,onOpen,err
  </>
 }
 
-export function OfficeHome({client,profile,documents,categories,pending,assignments,calendarReady,writesEnabled,refresh,onNavigate,onOpen,onClosePanel,drawerOpen,staging}:{
+export function OfficeHome({client,profile,documents,categories,pending,assignments,calendarReady,writesEnabled,refresh,onNavigate,onOpen,onClosePanel,drawerOpen}:{
  client:SupabaseClient;profile:OfficeProfile;documents:OfficeDocument[];categories:OfficeCategory[];pending:OfficeDocument[];assignments:Assignment[]
- calendarReady:boolean;writesEnabled:boolean;refresh:number;onNavigate:Navigate;onOpen:OpenDocument;onClosePanel:()=>void;drawerOpen:boolean;staging:boolean
+ calendarReady:boolean;writesEnabled:boolean;refresh:number;onNavigate:Navigate;onOpen:OpenDocument;onClosePanel:()=>void;drawerOpen:boolean;staging?:boolean
 }){
  const [historyCounts,setHistoryCounts]=useState<Record<string,number|null>>({})
  useEffect(()=>{
@@ -90,7 +90,7 @@ export function OfficeHome({client,profile,documents,categories,pending,assignme
  return <div className="dashboard-layout">
   <div className="dashboard-main">
    <h1 className="sr-only">Dashboard</h1>
-   {(staging||!writesEnabled)&&<div className="demo-banner"><ShieldCheck size={18}/><div>{staging?'Staging':'Production'} <span>{writesEnabled?'Nomor DEMO dan data uji.':'Operasional dalam mode baca saja.'}</span></div></div>}
+   {!writesEnabled&&<div className="demo-banner"><ShieldCheck size={18}/><div>Mode baca saja <span>Perubahan data sedang dinonaktifkan sementara.</span></div></div>}
    <section className="welcome-banner">
     <div className="welcome-copy"><h2>Selamat datang, {officeRoleLabels[profile.role_id]}!</h2>
      <p>{pending.length?('Ada '+pending.length+' surat yang menunggu persetujuan.'):'Belum ada surat yang menunggu persetujuan.'}</p>

@@ -9,6 +9,9 @@ import {LetterTemplatePicker} from '../features/LetterComposer'
 import {Migration} from './Migration'
 import {HistoricalArchiveImport,RegisterHistory} from './HistoricalArchive'
 import {OfficeReceipts} from './OfficeReceipts'
+import {ReceiptPage} from '../features/ReceiptPage'
+import {letterTemplates} from '../features/letterTemplates'
+import {OfficeDispositionPage} from './OfficeDispositionPage'
 import {DriveSettings} from './DriveSettings'
 import {TaskWorkspace} from './TaskWorkspace'
 import {AgendaWorkspace} from './AgendaWorkspace'
@@ -38,7 +41,7 @@ class DocumentToolBoundary extends Component<{name: string; children: ReactNode}
  }
 }
 
-function AuthCard({children}:{children:React.ReactNode}){return <main className="app office-auth"><section className="panel office-auth-card"><img src="/brand/ziswaf-logo.png" alt="ZISWAF CTARSA"/><div className="office-auth-title"><LockKeyhole size={18}/><span>Digital Office 2.0 · {officeEnvironment==='production'?'Production':'Staging'}</span></div>{children}</section></main>}
+function AuthCard({children}:{children:React.ReactNode}){return <main className="app office-auth"><section className="panel office-auth-card"><img src="/brand/ziswaf-logo.png" alt="ZISWAF CTARSA"/><div className="office-auth-title"><LockKeyhole size={18}/><span>ZISWAF Digital Office 2.0</span></div>{children}</section></main>}
 function Login({client}:{client:SupabaseClient}){
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[reset,setReset]=useState(false)
  const submit=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setMessage('');try{if(reset){const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+(officeEnvironment==='production'?'/':'/?mode=staging')});if(error)throw error;setMessage('Jika email terdaftar, tautan pengaturan ulang kata sandi akan dikirim.')}else{const {error}=await client.auth.signInWithPassword({email,password});if(error)throw error}}catch{setMessage(reset?'Permintaan pengaturan ulang gagal. Coba kembali.':'Login gagal. Periksa email, kata sandi, dan status akun.')}finally{setBusy(false)}}
@@ -96,6 +99,7 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
  const canReadHistory=['administrator','secretariat'].includes(profile.role_id)
  const secretariatReady=staging||release.secretariat_modules_ready===true
  const receiptsReady=release.zakat_receipt_ready===true&&admin
+ const canOpenReceipt=receiptsReady||['administrator','secretariat'].includes(profile.role_id)
  const pending=documents.filter(document=>document.status==='pending')
  const assigned=useOfficeAssignments(client,profile.id,refresh,isHome||page==='inbox'||page==='disposition',page==='disposition')
  const registry=categories.find(category=>category.id===page)
@@ -138,8 +142,8 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
     {id:'agenda',label:'Agenda & Kalender',icon:CalendarDays},{id:'tasks',label:'Tugas Sekretariat',icon:ListChecks},
     {id:'meetings',label:'Rapat & Notulen',icon:NotebookPen},{id:'contacts',label:'Kontak',icon:UsersRound},
    ]:[]),
-   ...(canWrite?[{id:'templates',label:'Buat Surat',icon:FilePenLine}]:[]),
-   ...(receiptsReady?[{id:'receipts',label:'Bukti Setor Zakat',icon:FileText}]:[]),
+   {id:'templates',label:'Template Surat',icon:FilePenLine},
+   ...(canOpenReceipt?[{id:'receipts',label:'Bukti Setor Zakat',icon:FileText}]:[]),
    {id:'archive',label:'Arsip Digital',icon:FolderArchive},
   ]},
   {label:'Manajemen',items:[
@@ -173,7 +177,7 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
      <Icon/>{label}{id==='inbox'&&pending.length+assigned.items.length>0&&<span className="nav-counter">{pending.length+assigned.items.length}</span>}
     </button>)}
    </div>)}</nav>
-   <div className="sidebar-bottom"><div className="demo-chip"><span/>{staging?'Lingkungan staging':'Production'}</div>
+   <div className="sidebar-bottom"><div className="demo-chip"><span/>ZISWAF Digital Office</div>
     <small>{release.writes_enabled?role:'Mode baca saja'}</small>
    </div>
   </aside>
@@ -188,11 +192,11 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
      <Search size={17}/><input aria-label="Cari semua surat" enterKeyHint="search" placeholder="Cari surat…" value={globalQuery} onChange={event=>setGlobalQuery(event.target.value)}/>
      <button type="submit" className="search-enter" aria-label="Cari">↵</button>
     </form>
-    {(canWrite||receiptsReady)&&<div className="new-button-wrap">
+    {(canWrite||canOpenReceipt)&&<div className="new-button-wrap">
      <button className="primary new-button" aria-label="Buat Baru" aria-expanded={popover==='new'} onClick={()=>setPopover(popover==='new'?null:'new')}><Plus size={17}/> Buat Baru <ChevronDown size={14}/></button>
      {popover==='new'&&<div className="new-pop">
-      {canWrite&&<button className="new-letter-menu" onClick={()=>navigate('templates')}><FilePenLine size={17}/> Buat Surat</button>}
-      {receiptsReady&&<button className="new-letter-menu" onClick={()=>navigate('receipts')}><FileText size={17}/> Bukti Setor Zakat</button>}
+      <button className="new-letter-menu" onClick={()=>navigate('templates')}><FilePenLine size={17}/> Template Surat</button>
+      {canOpenReceipt&&<button className="new-letter-menu" onClick={()=>navigate('receipts')}><FileText size={17}/> Bukti Setor Zakat</button>}
       {canWrite&&<><strong>Catat dokumen</strong>{categories.map(category=><button key={category.id} onClick={()=>openCreate(category.id)}>{category.label}</button>)}</>}
      </div>}
     </div>}
@@ -216,8 +220,8 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
     {registry&&canWrite&&<button className="primary" onClick={()=>openCreate(registry.id)}><Plus size={16}/> Catat dokumen</button>}
     <button className="secondary" onClick={reload}><RefreshCw size={15}/> Muat ulang</button>
    </div></div>}
-   {!isHome&&(!release.writes_enabled||staging)&&<div className="demo-banner"><ShieldCheck size={18}/>
-    <div>{staging?'Staging':'Production'} <span>{release.writes_enabled?'Nomor DEMO dan data uji.':'Operasional dalam mode baca saja.'}</span></div>
+   {!isHome&&!release.writes_enabled&&<div className="demo-banner"><ShieldCheck size={18}/>
+    <div>Mode baca saja <span>Perubahan data sedang dinonaktifkan sementara.</span></div>
    </div>}
    {page==='pdf'?<DocumentToolBoundary name="Sat-set PDF"><Suspense fallback={<section className="panel empty">Memuat alat PDF…</section>}><SatSetPdf/></Suspense></DocumentToolBoundary>
    :error?<section className="panel empty"><p role="alert">{error}</p><button className="primary" onClick={reload}>Coba lagi</button></section>
@@ -225,14 +229,13 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
    :<>
     {isHome&&<OfficeHome client={client} profile={profile} documents={documents} categories={categories} pending={pending} assignments={assigned.items}
      staging={staging} calendarReady={secretariatReady} writesEnabled={release.writes_enabled} refresh={refresh} onNavigate={navigate} onOpen={openDocument} drawerOpen={drawerOpen} onClosePanel={()=>setDrawerOpen(false)}/>}
-    {(page==='inbox'||page==='disposition')&&<OfficeQueue pending={pending} assignments={assigned.items} documents={documents} categories={categories}
-     onOpen={openDocument} error={assigned.error} onlyDispositions={page==='disposition'}/>}
+    {page==='inbox'&&<OfficeQueue pending={pending} assignments={assigned.items} documents={documents} categories={categories}
+     onOpen={openDocument} error={assigned.error} onlyDispositions={false}/>}
     {page==='inbox'&&<section className="panel ops-panel"><h2>Surat Masuk</h2><div className="stage03-actions"><button className="secondary" onClick={()=>navigate('incoming')}>Buka register Surat Masuk</button></div></section>}
-    {page==='disposition'&&<section className="panel ops-panel"><div className="stage03-actions">
-     <button className="secondary" onClick={()=>navigate('incoming')}>Buka register Surat Masuk</button>
-    </div></section>}
-    {page==='templates'&&canWrite&&<OfficeTemplatePicker client={client} types={data.types} onSelect={template=>openCreate(template.category_id,template)}/>}
-    {page==='receipts'&&receiptsReady&&<OfficeReceipts client={client} writesEnabled={release.writes_enabled}/>}
+    {page==='disposition'&&<OfficeDispositionPage client={client} profile={profile} documents={documents} categories={categories}
+     writesEnabled={release.writes_enabled} refresh={refresh} onOpen={openDocument} onChanged={reload} onCreateIncoming={()=>openCreate('incoming')}/>}
+    {page==='templates'&&<OfficeTemplatePicker client={client} types={data.types} onSelect={template=>openCreate(template.category_id,template)}/>}
+    {page==='receipts'&&canOpenReceipt&&(receiptsReady?<OfficeReceipts client={client} writesEnabled={release.writes_enabled}/>:<ReceiptPage/>)}
     {page==='migration'&&admin&&<><Migration client={client} categories={categories} types={data.types} documents={documents}/><HistoricalArchiveImport client={client} release={release}/></>}
     {page==='tasks'&&secretariatReady&&<TaskWorkspace client={client} profile={profile} writesEnabled={release.writes_enabled} refresh={refresh}/>}
     {(page==='agenda'||page==='meetings')&&secretariatReady&&<AgendaWorkspace key={page} client={client} profile={profile} writesEnabled={release.writes_enabled} refresh={refresh}/>}
@@ -284,27 +287,28 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
 
 function OfficeTemplatePicker({client,types,onSelect}:{client:SupabaseClient;types:OfficeType[];onSelect:(template:OfficeTemplate)=>void}){
  const [available,setAvailable]=useState<OfficeTemplate[]|null>(null)
- const [error,setError]=useState(false)
  useEffect(()=>{
   const controller=new AbortController()
   void client.from('document_templates').select('id,category_id,type_code,title').eq('active',true).abortSignal(controller.signal).then(result=>{
    if(controller.signal.aborted)return
-   if(result.error)setError(true)
-   else setAvailable(result.data)
+   setAvailable(result.error?[]:(result.data||[]))
   })
   return()=>controller.abort()
  },[client])
- if(error)return <section className="panel empty"><p role="alert">Template belum dapat dimuat.</p></section>
- if(!available)return <p role="status">Memuat jenis surat…</p>
- const enabled=available.filter(template=>types.some(type=>type.active&&type.category_id===template.category_id&&type.code===template.type_code))
- if(!enabled.length)return <section className="panel empty">Belum ada template aktif.</section>
- const templates=new Map(enabled.map(template=>[template.id,template]))
- return <LetterTemplatePicker availableIds={new Set(templates.keys())} onSelect={id=>{const template=templates.get(id);if(template)onSelect(template)}}/>
+ if(available===null)return <p role="status">Memuat jenis surat…</p>
+ const byId=new Map<string,OfficeTemplate>(available.map(template=>[template.id,template]))
+ for(const item of letterTemplates){
+  if(byId.has(item.id))continue
+  const matchedType=types.find(t=>t.active&&t.category_id===item.category&&(t.label.toLowerCase()===item.type.toLowerCase()||t.code.toLowerCase()===item.type.toLowerCase()))
+   ||types.find(t=>t.active&&t.category_id===item.category)
+  if(matchedType)byId.set(item.id,{id:item.id,category_id:item.category,type_code:matchedType.code,title:item.title})
+ }
+ return <LetterTemplatePicker availableIds={new Set(byId.keys())} onSelect={id=>{const template=byId.get(id);if(template)onSelect(template)}}/>
 }
 
 export function Stage02App(){
  const client=officeClient
- useEffect(()=>{document.title='ZISWAF Digital Office 2.0 — '+(officeEnvironment==='production'?'Production':'Staging Tahap 07')},[])
+ useEffect(()=>{document.title='ZISWAF Digital Office 2.0'},[])
  const [session,setSession]=useState<Session|null>(null),[ready,setReady]=useState(false),[profile,setProfile]=useState<OfficeProfile|null>(null),[profileReady,setProfileReady]=useState(false),[error,setError]=useState(''),[recovery,setRecovery]=useState(setupFromInvite);const setupPending=useRef(setupFromInvite)
  useEffect(()=>{if(!client)return;let active=true;const {data:{subscription}}=client.auth.onAuthStateChange((event,next)=>{if(!active)return;setSession(next);setReady(true);if(event==='PASSWORD_RECOVERY'||next&&setupPending.current){setupPending.current=false;setRecovery(true)}if(!next){setProfile(null);setProfileReady(false);if(!setupPending.current)setRecovery(false)}});return()=>{active=false;subscription.unsubscribe()}},[client])
  useEffect(()=>{if(!client||!session?.user.id||recovery)return;let active=true;setProfile(null);setProfileReady(false);setError('');const controller=new AbortController();void (async()=>{const {data:userData,error:userError}=await client.auth.getUser();if(!active)return;if(userError||!userData.user){setError('Sesi tidak dapat diverifikasi. Masuk kembali.');setProfileReady(true);return}const {data,error}=await client.from('profiles').select('id,display_name,role_id,division_id,active').eq('id',userData.user.id).abortSignal(controller.signal).maybeSingle();if(!active)return;if(error)setError('Profil tidak dapat diverifikasi.');setProfile(data?.active?data as OfficeProfile:null);setProfileReady(true)})();return()=>{active=false;controller.abort()}},[client,session?.user.id,recovery])

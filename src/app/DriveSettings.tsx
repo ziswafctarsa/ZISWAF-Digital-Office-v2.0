@@ -36,7 +36,7 @@ export function DriveSettings({client}: {client: SupabaseClient}) {
     }
   }
 
-  return <section className="panel register-panel drive-attachments">
+  return <section className="panel ops-panel">
     <h2>Koneksi penyimpanan</h2>
     {!statusError && <p role="status">{status?.connected ? 'Google Drive terhubung.' : status?.configured ? 'Google Drive belum terhubung.' : status ? 'Konfigurasi server Google Drive belum lengkap.' : 'Memeriksa koneksi Google Drive…'}</p>}
     {statusError && <p role="alert">{statusError}</p>}

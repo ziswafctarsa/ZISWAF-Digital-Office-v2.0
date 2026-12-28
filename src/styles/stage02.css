@@ -134,3 +134,49 @@
 .receipt-form .editor-actions>button{white-space:normal}
 .receipt-cancel{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:9px;background:var(--soft);overflow-wrap:anywhere}
 @container (max-width:420px){.receipt-form .form-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Modal dokumen bebas overlap dan scroll tunggal */
+.modal.stage03-modal{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 32px)}
+.stage03-modal .modal-head{position:static;flex-shrink:0;gap:14px;background:var(--surface)}
+.stage03-modal .modal-head>div{min-width:0;overflow-wrap:anywhere}
+.stage03-modal .stage03-dialog{flex:1;min-height:0;overflow-y:auto;max-height:none;overscroll-behavior:contain}
+
+/* Tanda terima surat & unggah lampiran di form buat dokumen */
+.received-box{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:12px 14px;margin:10px 0}
+.received-badge{display:inline-flex;align-items:center;gap:6px;color:var(--green);font-weight:650}
+.form-upload-section{display:grid;gap:8px;margin:12px 0}
+.queued-files{display:grid;gap:6px}
+
+/* Responsif menyeluruh untuk layar HP */
+@media(max-width:960px){
+ .disposition-workspace{grid-template-columns:1fr}
+ .word-command-bar{flex-wrap:wrap;gap:8px}
+ .word-mode-switch,.word-document-actions{flex-wrap:wrap;width:100%}
+}
+@media(max-width:700px){
+ .office-staging .inline-tools .new-pop,
+ .office-staging .home .inline-tools .new-pop{right:0;left:auto;max-width:calc(100vw - 24px)}
+ .office-staging .page-heading{flex-direction:column;align-items:stretch;gap:10px}
+ .office-staging .page-heading .stage03-actions{width:100%;margin:0}
+ .office-staging .page-heading .stage03-actions>button{flex:1 1 auto}
+ .office-staging .ops-panel{padding:15px}
+ .office-staging .modal.stage03-modal{max-height:calc(100dvh - 16px);border-radius:12px}
+ .office-staging .stage03-modal .modal-head{padding:14px 16px}
+ .office-staging .stage03-modal .stage03-dialog{padding:14px 16px}
+ .office-staging .stage03-actions>button{flex:1 1 130px;white-space:normal}
+ .office-staging .table-scroll{-webkit-overflow-scrolling:touch}
+ .office-staging .register-panel table{min-width:600px}
+ .office-staging .disposition-row{flex-direction:column;align-items:flex-start}
+ .office-staging .disposition-row .stage03-actions{width:100%;margin-left:0}
+}
+@media(max-width:520px){
+ .office-staging .home .category-grid,
+ .office-staging .category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .office-staging .ops-filters{grid-template-columns:1fr}
+ .office-staging .template-grid{grid-template-columns:1fr}
+ .office-staging .welcome-banner{padding:16px;min-height:140px}
+ .office-staging .welcome-copy{max-width:100%}
+ .office-staging .welcome-art{opacity:.18;width:45%}
+ .office-staging .filters{gap:8px}
+ .office-staging .filters>button{flex:1 1 auto}
+}
