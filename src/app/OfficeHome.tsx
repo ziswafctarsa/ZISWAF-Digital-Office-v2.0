@@ -94,7 +94,7 @@ export function OfficeHome({client,profile,documents,categories,pending,assignme
    <section className="welcome-banner">
     <div className="welcome-copy"><h2>Selamat datang, {officeRoleLabels[profile.role_id]}!</h2>
      <p>{pending.length?('Ada '+pending.length+' surat yang menunggu persetujuan.'):'Belum ada surat yang menunggu persetujuan.'}</p>
-     <button onClick={()=>onNavigate('inbox')}>Lihat kotak masuk <ArrowRight size={15}/></button>
+     <button onClick={()=>onNavigate('disposition')}>Lihat disposisi <ArrowRight size={15}/></button>
     </div>
     <img src="/brand/office-hero.webp" alt="" className="welcome-art"/>
    </section>
@@ -115,7 +115,7 @@ export function OfficeHome({client,profile,documents,categories,pending,assignme
     {Object.values(historyCounts).includes(null)&&<p className="muted-small" role="status">Sebagian jumlah riwayat belum dapat dimuat.</p>}
    </section>
    <section className="panel priority-panel">
-    <div className="panel-head"><div><h2>Perlu perhatian</h2><p>Surat yang menunggu tindak lanjut</p></div><button className="text-btn" onClick={()=>onNavigate('inbox')}>Lihat semua <ChevronRight size={15}/></button></div>
+    <div className="panel-head"><div><h2>Perlu perhatian</h2><p>Surat yang menunggu tindak lanjut</p></div><button className="text-btn" onClick={()=>onNavigate('disposition')}>Lihat semua <ChevronRight size={15}/></button></div>
     {attention.map(document=><PriorityRow key={document.id} document={document} category={category(document.category_id)} onOpen={onOpen}/>)}
     {!attention.length&&<p className="muted-small">Tidak ada surat yang memerlukan tindak lanjut.</p>}
    </section>
