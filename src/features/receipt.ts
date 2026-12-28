@@ -1,6 +1,6 @@
 export type ReceiptItem = {object:string;description:string;via:string;amount:string}
 export type ReceiptFields = {date:string;period:string;name:string;npwz:string;npwp:string;address:string;contact:string;object:string;description:string;via:string;amount:string;words:string;amil:string;depositor:string;items?:ReceiptItem[]}
-export type Receipt = {number:string;fields:ReceiptFields}
+export type Receipt = {id?:string;number:string;fields:ReceiptFields;cancelledAt?:string;cancellationReason?:string}
 export const RECEIPT_MARGIN_MM=20
 export const RECEIPT_NOTES_FONT_PT=6.5
 export const receiptAddress='Menara Bank Mega Syariah, Jl. H. R. Rasuna Said No. 19 A, Kecamatan Setiabudi, Kota Jakarta Selatan, Daerah Khusus Ibukota Jakarta 12950'

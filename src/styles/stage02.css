@@ -117,3 +117,20 @@
 .history-flags{margin:0;padding-inline-start:20px;font-size:13px;color:var(--muted);line-height:1.55}
 .history-original summary{cursor:pointer;color:var(--blue);font-weight:650}
 .history-original[open] summary{margin-bottom:10px}
+
+.history-file>div{flex:1}
+.history-file>button{flex-shrink:0}
+.history-preview{display:grid;gap:8px;min-width:0}
+.history-preview iframe{display:block;width:100%;height:clamp(250px,54dvh,660px);border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+@media(max-width:560px){.history-file{flex-wrap:wrap}.history-file>button{margin-left:27px}.history-preview .drive-heading{flex-wrap:wrap}}
+
+.receipt-workspace>.receipt-form,.receipt-workspace>.receipt-preview{min-width:0;max-width:100%}
+.receipt-form{container-type:inline-size}
+.receipt-form .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.receipt-form :is(fieldset,label,input,textarea){min-width:0}
+.receipt-form :is(input,textarea){width:100%}
+.receipt-form textarea{white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical}
+.receipt-form .receipt-total,.receipt-form .receipt-item-heading{flex-wrap:wrap}
+.receipt-form .editor-actions>button{white-space:normal}
+.receipt-cancel{display:grid;gap:10px;padding:14px;border:1px solid var(--line);border-radius:9px;background:var(--soft);overflow-wrap:anywhere}
+@container (max-width:420px){.receipt-form .form-grid{grid-template-columns:minmax(0,1fr)}}
