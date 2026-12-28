@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {officeStatusLabels,type OfficeDocument,type OfficeRelease} from '../lib/officeBackend'
 import {ExternalLink,Eye,FileText} from 'lucide-react'
@@ -171,6 +171,8 @@ function timestampText(value:string|undefined){
 function HistoryDetails({record,register,onClose}:{record:ArchiveRecord;register:string;onClose:()=>void}){
  const raw=record.raw||{}
  const [preview,setPreview]=useState<{url:string;name:string}|null>(null)
+ const previewRegion=useRef<HTMLDivElement>(null)
+ useEffect(()=>{if(preview)previewRegion.current?.scrollIntoView({block:'start'})},[preview])
  const origin=record.record_kind==='file'?'Inventaris Google Drive':'Register lama'
  const status=(raw.status||'').trim()
  const statusText=status?({proses:'Dalam proses',selesai:'Selesai',arsip:'Diarsipkan',draft:'Draf'}[status.toLowerCase()]||status):''
@@ -229,9 +231,9 @@ function HistoryDetails({record,register,onClose}:{record:ArchiveRecord;register
       {previewable&&<button className="secondary" onClick={()=>setPreview({url:previewUrl,name})}><Eye size={16}/> Pratinjau</button>}
       </div>
      }):<p>Tautan file belum tercatat.</p>}
-     {preview&&<div className="history-preview">
+     {preview&&<div className="history-preview" ref={previewRegion}>
       <div className="drive-heading"><h3>{preview.name}</h3><button className="secondary" onClick={()=>setPreview(null)}>Tutup pratinjau</button></div>
-      <iframe key={preview.url} src={preview.url} title={'Pratinjau '+preview.name} referrerPolicy="no-referrer"/>
+      <iframe key={preview.url} src={preview.url} title={'Pratinjau '+preview.name} referrerPolicy="no-referrer" allowFullScreen/>
       <p>Jika Google Drive meminta akses, buka tautan file dengan akun yang memiliki izin.</p>
      </div>}
     </section>
