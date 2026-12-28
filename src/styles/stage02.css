@@ -600,9 +600,19 @@ label.secondary,
  animation:pageProgress .55s cubic-bezier(.22,.75,.25,1) forwards;
 }
 .page-transition{
- display:contents;
+ display:grid;
+ grid-template-columns:minmax(0,1fr);
+ gap:18px;
+ min-width:0;
+ animation:pageEnter .24s cubic-bezier(.22,.75,.25,1);
 }
-.page-transition>*{
+.page-transition>.ops-panel,
+.page-transition>.panel{margin-bottom:0}
+.content.home>.page-transition{
+ display:contents;
+ animation:none;
+}
+.content.home>.page-transition .dashboard-main{
  animation:pageEnter .24s cubic-bezier(.22,.75,.25,1);
 }
 
