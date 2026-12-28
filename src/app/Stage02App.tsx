@@ -49,6 +49,11 @@ function RecoverPassword({client,onDone}:{client:SupabaseClient;onDone:()=>void}
  const submit=async(e:FormEvent)=>{e.preventDefault();if(password!==confirm){setError('Kata sandi belum sama.');return}setBusy(true);setError('');try{const {error}=await client.auth.updateUser({password});if(error)throw error;onDone()}catch{setError('Kata sandi belum berhasil disimpan. Coba kembali.')}finally{setBusy(false)}}
  return <AuthCard><h1>Atur kata sandi baru</h1><form onSubmit={submit}><label>Kata sandi baru<input type="password" autoComplete="new-password" required minLength={12} value={password} onChange={e=>setPassword(e.target.value)}/></label><label>Konfirmasi kata sandi<input type="password" autoComplete="new-password" required minLength={12} value={confirm} onChange={e=>setConfirm(e.target.value)}/></label><button className="primary" disabled={busy}>Simpan kata sandi</button></form>{error&&<p role="alert">{error}</p>}</AuthCard>
 }
+function isRetiredDemoDraft(document:OfficeDocument){
+ return document.status==='archived'&&document.number===null&&document.archived_previous_status==='draft'&&
+  document.subject==='DEMO UAT Tahap 07 - Lampiran 50 MB'&&document.party==='Pihak Fiktif DEMO'
+}
+
 function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{client:SupabaseClient;profile:OfficeProfile;release:OfficeRelease;onLogout:()=>void;onChangePassword:()=>void}){
  const [data,setData]=useState<Awaited<ReturnType<typeof getOfficeData>>|null>(null)
  const [error,setError]=useState('')
@@ -83,7 +88,7 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
  },[])
 
  const categories=data?.categories||[]
- const documents=data?.documents||[]
+ const documents=(data?.documents||[]).filter(row=>release.environment!=='production'||!isRetiredDemoDraft(row))
  const isHome=page==='dashboard'
  const staging=release.environment==='staging'
  const admin=profile.role_id==='administrator'
@@ -104,7 +109,7 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
  const typeFor=(row:OfficeDocument)=>data?.types.find(t=>t.category_id===row.category_id&&t.code===row.type_code)?.label||row.type_code
  const filtered=documents.filter(row=>
   (registry?row.category_id===page:page==='archive'?row.status==='archived':true)&&
-  (!statusFilter||row.status===statusFilter)&&
+  (page==='archive'||(statusFilter?row.status===statusFilter:row.status!=='archived'))&&
   [row.number,row.subject,row.party,typeFor(row)].join(' ').toLowerCase().includes(query.trim().toLowerCase())
  )
 
@@ -179,7 +184,7 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
      {leftHidden?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}
     </button>
     <button className="icon-btn mobile-only" aria-label="Buka menu" onClick={()=>setMenu(true)}><Menu/></button>
-    <form className="global-search" onSubmit={event=>{event.preventDefault();navigate('search',canReadHistory&&Boolean(globalQuery.trim()));setQuery(globalQuery)}}>
+    <form className="global-search" onSubmit={event=>{event.preventDefault();navigate('search');setQuery(globalQuery)}}>
      <Search size={17}/><input aria-label="Cari semua surat" enterKeyHint="search" placeholder="Cari surat…" value={globalQuery} onChange={event=>setGlobalQuery(event.target.value)}/>
      <button type="submit" className="search-enter" aria-label="Cari">↵</button>
     </form>
@@ -222,6 +227,7 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
      staging={staging} calendarReady={secretariatReady} writesEnabled={release.writes_enabled} refresh={refresh} onNavigate={navigate} onOpen={openDocument} drawerOpen={drawerOpen} onClosePanel={()=>setDrawerOpen(false)}/>}
     {(page==='inbox'||page==='disposition')&&<OfficeQueue pending={pending} assignments={assigned.items} documents={documents} categories={categories}
      onOpen={openDocument} error={assigned.error} onlyDispositions={page==='disposition'}/>}
+    {page==='inbox'&&<section className="panel ops-panel"><h2>Surat Masuk</h2><div className="stage03-actions"><button className="secondary" onClick={()=>navigate('incoming')}>Buka register Surat Masuk</button></div></section>}
     {page==='disposition'&&<section className="panel ops-panel"><div className="stage03-actions">
      <button className="secondary" onClick={()=>navigate('incoming')}>Buka register Surat Masuk</button>
     </div></section>}
@@ -252,10 +258,10 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
       </div>}
       <div className="filters"><div className="filter-search"><Search size={17}/><input placeholder={historyVisible?'Cari nomor, perihal, pihak atau file…':'Cari nomor, perihal, pihak…'} value={query} onChange={event=>setQuery(event.target.value)} aria-label={historyVisible?'Cari riwayat':'Cari dokumen'}/></div>
        {!historyVisible&&page!=='archive'&&<select aria-label="Status dokumen" value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}>
-        <option value="">Semua status</option>{Object.entries(officeStatusLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+        <option value="">Semua dokumen</option>{hasHistory&&<option value="history">Riwayat migrasi</option>}{Object.entries(officeStatusLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
        </select>}
       </div>
-      {!historyVisible&&<div className="table-scroll">
+      {!historyVisible&&(hasHistory?<RegisterHistory key={page} client={client} categoryId={registry?.id} registerLabel={registry?.label||'persuratan'} categoryLabels={categoryLabels} query={query} refresh={refresh} current={{documents:filtered,status:statusFilter,typeFor,open:openDocument}}/>:<div className="table-scroll">
        <table><thead><tr><th>Nomor dan perihal</th><th>Pengirim / penerima</th><th>Jenis</th><th>Tanggal</th><th>Status</th></tr></thead>
         <tbody>{filtered.map(row=><tr key={row.id}><td><button className="letter-cell" onClick={()=>openDocument(row)}>
          <span className="file-icon blue"><FileText size={17}/></span><span><strong>{row.subject}</strong><small>{row.number||'Draf'}</small></span>
@@ -263,7 +269,7 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
         <td data-label="Tanggal">{row.document_date}</td><td data-label="Status"><DocumentBadge status={row.status}/></td></tr>)}</tbody>
        </table>
        {!filtered.length&&<div className="empty"><FileText size={30}/><p>{page==='archive'?'Belum ada dokumen operasional yang diarsipkan.':'Tidak ada dokumen yang cocok.'}</p></div>}
-      </div>}
+      </div>)}
      </section>
      {historyVisible&&<RegisterHistory key={page} client={client} categoryId={registry?.id} registerLabel={registry?.label||'persuratan'} categoryLabels={categoryLabels} query={query} refresh={refresh}/>}
     </>}

@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
-import type {OfficeRelease} from '../lib/officeBackend'
+import {officeStatusLabels,type OfficeDocument,type OfficeRelease} from '../lib/officeBackend'
+import {FileText} from 'lucide-react'
 
 type ArchiveRecord={id:string;source_key:string;source_name:string;source_row:number|null;record_kind:'document'|'file';category_id:string;original_number:string;original_type:string;mapped_type:string;subject:string;party:string;document_date:string|null;raw_date:string;flags:string[];raw?:Record<string,string>;attachments?:{id:string;url:string;name:string;verification:string;evidence:string}[]}
 type ArchiveInput=Omit<ArchiveRecord,'id'>
@@ -27,15 +28,18 @@ const fieldLabels:Record<string,string>={
  tglTerima:'Tanggal diterima',berkasNama:'Nama berkas',berkasUrl:'Tautan sumber',berkasFileId:'ID berkas',
 }
 
-export function RegisterHistory({client,categoryId,registerLabel,query,refresh,categoryLabels}:{client:SupabaseClient;categoryId?:string;registerLabel:string;query:string;refresh:number;categoryLabels?:Record<string,string>}){
+type CurrentRegister={documents:OfficeDocument[];status:string;typeFor:(document:OfficeDocument)=>string;open:(document:OfficeDocument)=>void}
+
+export function RegisterHistory({client,categoryId,registerLabel,query,refresh,categoryLabels,current}:{client:SupabaseClient;categoryId?:string;registerLabel:string;query:string;refresh:number;categoryLabels?:Record<string,string>;current?:CurrentRegister}){
  const [records,setRecords]=useState<ArchiveRecord[]>([])
  const [selected,setSelected]=useState<ArchiveRecord|null>(null)
  const [kind,setKind]=useState('')
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState('')
- const [pagination,setPagination]=useState({query,offset:0})
- if(pagination.query!==query)setPagination({query,offset:0})
- const setOffset=(offset:number)=>setPagination({query,offset})
+ const scope=JSON.stringify([query,current?.status??null])
+ const [pagination,setPagination]=useState({scope,offset:0})
+ if(pagination.scope!==scope)setPagination({scope,offset:0})
+ const setOffset=(offset:number)=>setPagination({scope,offset})
 
  useEffect(()=>{
   const controller=new AbortController()
@@ -77,7 +81,13 @@ export function RegisterHistory({client,categoryId,registerLabel,query,refresh,c
    return words.every(word=>text.includes(word))||number.includes(search.replaceAll(' ',''))
   })
  },[records,kind,query])
- const offset=Math.min(pagination.offset,Math.max(0,Math.floor((filtered.length-1)/pageSize)*pageSize))
+ const showHistory=!current||!current.status||current.status==='history'
+ const rows=[
+  ...(current?.documents||[]).map(document=>({date:document.document_date,document,record:null})),
+  ...(showHistory?filtered:[]).map(record=>({date:record.document_date||'',document:null,record})),
+ ]
+ if(current)rows.sort((a,b)=>b.date.localeCompare(a.date))
+ const offset=Math.min(pagination.offset,Math.max(0,Math.floor((rows.length-1)/pageSize)*pageSize))
 
  const open=async(id:string)=>{
   setError('')
@@ -88,29 +98,44 @@ export function RegisterHistory({client,categoryId,registerLabel,query,refresh,c
   setSelected(response.data as unknown as ArchiveRecord)
  }
 
- return <section className="panel ops-panel" aria-labelledby="register-history-title">
-  <h2 id="register-history-title">Riwayat {registerLabel}</h2>
-  <div className="ops-filters"><label>Sumber<select value={kind} onChange={e=>{setKind(e.target.value);setOffset(0)}}>
-   <option value="">Semua sumber</option><option value="document">Register lama</option><option value="file">Inventaris Drive</option>
-  </select></label></div>
-  {error&&<p role="alert">{error}</p>}
-  {loading?<p role="status">Memuat riwayat…</p>:<>
-   <div className="table-scroll"><table><thead><tr><th>Nomor &amp; perihal</th><th>Pihak</th><th>Tanggal surat</th>{!categoryId&&<th>Register</th>}<th>Sumber</th></tr></thead>
-    <tbody>{filtered.slice(offset,offset+pageSize).map(record=><tr key={record.id}>
-     <td><button className="letter-cell" onClick={()=>void open(record.id)}><span>
-      <strong>{record.subject||'Perihal belum tercatat'}</strong><small>{record.original_number||'Nomor belum tercatat'}</small>
-     </span></button></td>
-     <td>{record.party||'—'}</td><td>{record.document_date||'—'}</td>
-     {!categoryId&&<td>{categoryLabels?.[record.category_id]||record.category_id}</td>}<td>{record.record_kind==='file'?'Inventaris Drive':'Register lama'}</td>
-    </tr>)}</tbody>
-   </table></div>
-   {!filtered.length&&!error&&<p>Tidak ada riwayat yang cocok.</p>}
-   <div className="stage03-actions">
-    <button className="secondary" disabled={!offset} onClick={()=>setOffset(Math.max(0,offset-pageSize))}>Sebelumnya</button>
-    <span>{filtered.length?offset+1:0}–{Math.min(offset+pageSize,filtered.length)} dari {filtered.length}</span>
-    <button className="secondary" disabled={offset+pageSize>=filtered.length} onClick={()=>setOffset(offset+pageSize)}>Berikutnya</button>
-   </div>
+ return <section className={current?'register-results':'panel ops-panel'} aria-label={current?'Dokumen dan riwayat':'Riwayat '+registerLabel}>
+  {!current&&<>
+   <h2>Riwayat {registerLabel}</h2>
+   <div className="ops-filters"><label>Sumber<select value={kind} onChange={e=>{setKind(e.target.value);setOffset(0)}}>
+    <option value="">Semua sumber</option><option value="document">Register lama</option><option value="file">Inventaris Drive</option>
+   </select></label></div>
   </>}
+  {error&&showHistory&&<p role="alert">{error}</p>}
+  {loading&&showHistory&&<p role="status">Memuat riwayat…</p>}
+  {(!loading||!showHistory||current?.documents.length)?<>
+   <div className="table-scroll"><table><thead><tr>
+    <th>Nomor dan perihal</th><th>Pengirim / penerima</th>{current&&<th>Jenis</th>}<th>Tanggal surat</th>
+    {!categoryId&&<th>Register</th>}<th>{current?'Status atau sumber':'Sumber'}</th>
+   </tr></thead>
+    <tbody>{rows.slice(offset,offset+pageSize).map(({document,record,date})=>document&&current?
+     <tr key={'current-'+document.id}>
+      <td><button className="letter-cell" onClick={()=>current.open(document)}><span className="file-icon blue"><FileText size={17}/></span>
+       <span><strong>{document.subject}</strong><small>{document.number||'Draf'}</small></span>
+      </button></td>
+      <td data-label="Pengirim / penerima">{document.party||'—'}</td><td data-label="Jenis">{current.typeFor(document)}</td>
+      <td data-label="Tanggal surat">{date||'—'}</td>{!categoryId&&<td data-label="Register">{categoryLabels?.[document.category_id]||document.category_id}</td>}
+      <td data-label="Status"><span className={'badge '+document.status}><i/>{officeStatusLabels[document.status]||document.status}</span></td>
+     </tr>:record&&<tr key={'history-'+record.id}>
+      <td><button className="letter-cell" onClick={()=>void open(record.id)}>{current&&<span className="file-icon blue"><FileText size={17}/></span>}<span>
+       <strong>{record.subject||'Perihal belum tercatat'}</strong><small>{record.original_number||'Nomor belum tercatat'}</small>
+      </span></button></td>
+      <td data-label="Pengirim / penerima">{record.party||'—'}</td>{current&&<td data-label="Jenis">{record.mapped_type||record.original_type||'—'}</td>}
+      <td data-label="Tanggal surat">{date||'—'}</td>{!categoryId&&<td data-label="Register">{categoryLabels?.[record.category_id]||record.category_id}</td>}
+      <td data-label="Sumber">{current&&<span className="badge archived">Riwayat</span>}{' '}{record.record_kind==='file'?'Inventaris Drive':'Register lama'}</td>
+     </tr>)}</tbody>
+   </table></div>
+   {!rows.length&&!error&&<p className="muted-small">{current?'Tidak ada dokumen yang cocok.':'Tidak ada riwayat yang cocok.'}</p>}
+   <div className="stage03-actions register-pagination">
+    <button className="secondary" disabled={!offset} onClick={()=>setOffset(Math.max(0,offset-pageSize))}>Sebelumnya</button>
+    <span>{rows.length?offset+1:0}–{Math.min(offset+pageSize,rows.length)} dari {rows.length}</span>
+    <button className="secondary" disabled={offset+pageSize>=rows.length} onClick={()=>setOffset(offset+pageSize)}>Berikutnya</button>
+   </div>
+  </>:null}
   {selected&&<div className="overlay" onClick={()=>setSelected(null)}>
    <section role="dialog" aria-modal="true" aria-label="Detail riwayat surat" className="modal wide" onClick={e=>e.stopPropagation()}>
     <header className="modal-head"><div><h2>{selected.subject||'Riwayat surat'}</h2>
