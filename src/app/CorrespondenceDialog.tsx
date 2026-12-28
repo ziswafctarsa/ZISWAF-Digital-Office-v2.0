@@ -77,9 +77,11 @@ export function CorrespondenceDialog({writesEnabled=true,client,profile,row,cate
   })
  }
 
+ const supportsReceived=draft.category_id==='incoming'||draft.category_id==='proposal'
+
  const buildDraftContent=():DraftContent=>{
   const letter=letterFromDraft(draft)
-  const stamp:ReceivedStamp|undefined=receivedConfirmed?{confirmed:true,date:receivedDate||todayWib(),by:receivedBy.trim()||profile.display_name}:undefined
+  const stamp:ReceivedStamp|undefined=supportsReceived&&receivedConfirmed?{confirmed:true,date:receivedDate||todayWib(),by:receivedBy.trim()||profile.display_name}:undefined
   if(letter)return stamp?{...letter,received:stamp}:letter
   const body=(draft.draft_content as {body?:string}|null)?.body||''
   if(!body&&!stamp)return null
@@ -180,7 +182,7 @@ export function CorrespondenceDialog({writesEnabled=true,client,profile,row,cate
       <label>Template surat<select value={draft.template_id||''} onChange={e=>change('template_id',e.target.value||null)}><option value="">Tanpa template</option>{templates.filter(t=>t.category_id===draft.category_id&&t.type_code===draft.type_code).map(t=><option value={t.id} key={t.id}>{t.title}</option>)}</select></label>
      </div>
 
-     <div className="received-box">
+     {supportsReceived&&<div className="received-box">
       <label className="office-planning-checkbox" style={{marginBlock:0}}>
        <input type="checkbox" checked={receivedConfirmed} onChange={e=>{setReceivedConfirmed(e.target.checked);if(e.target.checked&&!receivedDate)setReceivedDate(todayWib())}}/>
        <span>Tandai surat sudah diterima</span>
@@ -189,17 +191,18 @@ export function CorrespondenceDialog({writesEnabled=true,client,profile,row,cate
        <label>Tanggal diterima<input type="date" value={receivedDate} onChange={e=>setReceivedDate(e.target.value)}/></label>
        <label>Diterima oleh<input maxLength={200} value={receivedBy} onChange={e=>setReceivedBy(e.target.value)} placeholder="Nama petugas penerima"/></label>
       </div>}
-     </div>
+     </div>}
 
      <label>Catatan<textarea rows={3} value={draft.note} onChange={e=>change('note',e.target.value)} placeholder="Catatan tambahan (opsional)"/></label>
      {draft.template_id?<button type="button" className="secondary" onClick={openComposer}>Buka editor surat A4</button>:<label>Isi draf<textarea rows={6} value={(draft.draft_content as {body?:string}|null)?.body||''} onChange={e=>change('draft_content',{...(draft.draft_content||{}),body:e.target.value})} placeholder="Ringkasan atau isi surat (opsional)"/></label>}
 
      <div className="form-upload-section">
       <label className="upload">
-       <UploadCloud size={22}/>
+       <UploadCloud size={24}/>
        <strong>Unggah file surat / lampiran (opsional)</strong>
-       <small>PDF, gambar, atau Word · maks. 50 MB per file · otomatis tersimpan ke Google Drive saat disimpan</small>
-       <input ref={fileInputRef} type="file" multiple onChange={e=>{handlePickFiles(Array.from(e.target.files||[]));e.target.value=''}}/>
+       <small>PDF, gambar, atau Word · maks. 50 MB per file · otomatis tersimpan ke Google Drive</small>
+       <span className="upload-trigger">Pilih file</span>
+       <input ref={fileInputRef} type="file" multiple hidden onChange={e=>{handlePickFiles(Array.from(e.target.files||[]));e.target.value=''}}/>
       </label>
       {queuedFiles.length>0&&<div className="queued-files">
        {queuedFiles.map((file,index)=><div className="attachment" key={file.name+index}>
