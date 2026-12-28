@@ -99,3 +99,6 @@
 @media (max-width:700px){
  .office-staging .profile-button .profile-name{display:none}
 }
+
+.register-results .register-pagination{padding:0 16px;align-items:center}
+.register-results>p{padding:10px 16px}
