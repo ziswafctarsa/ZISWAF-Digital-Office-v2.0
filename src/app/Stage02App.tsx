@@ -215,7 +215,7 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
    </div>
    {!isHome&&<div className="page-heading"><div><h1>{pageTitle}</h1></div><div className="stage03-actions">
     {registry&&canWrite&&<button className="primary" onClick={()=>openCreate(registry.id)}><Plus size={16}/> Catat dokumen</button>}
-    <button className="secondary" onClick={reload}><RefreshCw size={15}/> Muat ulang</button>
+    <button className="secondary refresh-btn" onClick={reload}><RefreshCw key={refresh} size={15} className={refresh?'spin-once':''}/> Muat ulang</button>
    </div></div>}
    {!isHome&&!release.writes_enabled&&<div className="demo-banner"><ShieldCheck size={18}/>
     <div>Mode baca saja <span>Perubahan data sedang dinonaktifkan sementara.</span></div>

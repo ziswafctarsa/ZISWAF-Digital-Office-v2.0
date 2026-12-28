@@ -5,6 +5,7 @@ import {officeRoleLabels,officeStatusLabels,canReadRegisterHistory,type OfficeCa
 import {dateLabel,offsetDay,weekStart,wibDay,wibInput,wibTimestamp} from '../domain/officeCalendar'
 import {MiniCalendar} from '../features/WorkspaceWidgets'
 import {MigrationSummary} from './Operations'
+import {AnimatedNumber} from '../components/AnimatedNumber'
 
 export const registerIcons={incoming:Inbox,outgoing:Send,director:ShieldCheck,contract:FileSignature,proposal:FolderHeart}
 const colors:Record<string,string>={incoming:'blue',outgoing:'teal',director:'indigo',contract:'amber',proposal:'green'}
@@ -85,7 +86,6 @@ export function OfficeHome({client,profile,documents,categories,pending,assignme
  const recent=[...active].sort((a,b)=>b.document_date.localeCompare(a.document_date)).slice(0,5)
  const category=(id:string)=>categories.find(item=>item.id===id)?.label||id
  const accessible=categories.filter(item=>canReadRegisterHistory(profile.role_id,item.id))
- const countFormat=new Intl.NumberFormat('id-ID')
  const attention=[...pending,...active.filter(document=>!pending.includes(document)&&assignments.some(item=>item.document_id===document.id))].slice(0,3)
  return <div className="dashboard-layout">
   <div className="dashboard-main">
@@ -108,7 +108,7 @@ export function OfficeHome({client,profile,documents,categories,pending,assignme
      const loading=archiveCount===undefined
      return <button key={item.id} className="category-card" onClick={()=>onNavigate(item.id)} aria-busy={loading}>
       <span className={'category-icon '+(colors[item.id]||'blue')}><Icon size={24} strokeWidth={1.9}/></span>
-      <b>{loading?'…':countFormat.format(current+(archiveCount??0))}</b>
+      <b>{loading?'…':<AnimatedNumber value={current+(archiveCount??0)} trigger={refresh}/>}</b>
       <span>{item.label}</span><small>{archiveCount===null?'Dokumen aktif':'Dokumen'} <ChevronRight size={12}/></small>
      </button>
     })}</div>
@@ -195,7 +195,7 @@ function OfficeActivity({client,profile,calendarReady,writesEnabled,refresh,docu
    </button>)}
    {!selectedEvents.length&&<p className="muted-small">{calendarError?'Agenda belum dapat dimuat.':'Tidak ada agenda pada tanggal ini.'}</p>}</div>
   </>}
-  <div className="context-section"><div className="section-label"><h3>Menunggu persetujuan</h3><span className="count-pill">{pending.length}</span></div>
+  <div className="context-section"><div className="section-label"><h3>Menunggu persetujuan</h3><span className="count-pill"><AnimatedNumber value={pending.length} trigger={refresh} duration={360}/></span></div>
    {pending.slice(0,3).map(document=><button key={document.id} className="context-item" onClick={()=>openDocument(document)}>
     <span className="context-icon amber"><FileText size={16}/></span><div><b>{document.subject}</b><small>{document.number||'Belum bernomor'}</small></div><ChevronRight size={14}/>
    </button>)}

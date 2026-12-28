@@ -381,3 +381,51 @@ label:has(> input[type="checkbox"])>input[type="checkbox"],
 @media print{
  .mobile-bottom-nav,.mobile-menu-sheet,.mobile-sheet-scrim{display:none!important}
 }
+
+/* Micro-interactions, hover/click motion, dan transisi angka rolling */
+.rolling-number{font-variant-numeric:tabular-nums;display:inline-block}
+
+@keyframes modalFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes modalPopIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes sheetSlideUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes popDropIn{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes spinOnce{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+.spin-once{animation:spinOnce .52s cubic-bezier(.22,.75,.25,1)}
+.overlay{animation:modalFadeIn .18s ease-out}
+.modal{animation:modalPopIn .22s cubic-bezier(.22,.75,.25,1)}
+.popover,.new-pop{animation:popDropIn .16s cubic-bezier(.22,.75,.25,1)}
+.mobile-sheet-scrim{animation:modalFadeIn .18s ease-out}
+.mobile-menu-sheet{animation:sheetSlideUp .24s cubic-bezier(.22,.75,.25,1)}
+
+.primary,.secondary,.icon-btn,.text-btn,.nav-item,.bottom-nav-item,.mobile-sheet-item,
+.category-card,.priority-row,.template-card,.satset-option,.ops-notice,.context-item,.context-event,.welcome-copy button{
+ transition:transform .16s cubic-bezier(.22,.75,.25,1),background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,filter .16s ease;
+}
+
+.primary:hover:not(:disabled),.secondary:hover:not(:disabled),.welcome-copy button:hover{transform:translateY(-1px)}
+.primary:active:not(:disabled),.secondary:active:not(:disabled),.icon-btn:active:not(:disabled),.welcome-copy button:active{transform:scale(.97)}
+.nav-item:hover{transform:translateX(2px)}
+.nav-item:active,.bottom-nav-item:active,.mobile-sheet-item:active{transform:scale(.96)}
+
+.category-card:hover{transform:translateY(-3px);box-shadow:0 8px 20px #172b4d12}
+.category-card:active{transform:scale(.98)}
+.category-card:hover .category-icon{transform:scale(1.06)}
+.category-icon{transition:transform .18s cubic-bezier(.22,.75,.25,1)}
+
+.template-card:hover,.satset-option:hover,.ops-notice:hover{transform:translateY(-2px);border-color:var(--blue)}
+.template-card:active,.satset-option:active,.ops-notice:active{transform:scale(.985)}
+
+.priority-row>svg,.context-item>svg,.category-card small svg,.welcome-copy button svg,.template-card>span svg{
+ transition:transform .18s cubic-bezier(.22,.75,.25,1);
+}
+.priority-row:hover>svg,.context-item:hover>svg,.category-card:hover small svg,.welcome-copy button:hover svg,.template-card:hover>span svg{
+ transform:translateX(3px);
+}
+.priority-row:active,.context-item:active,.context-event:active{transform:scale(.99)}
+
+tbody tr td{transition:background-color .14s ease}
+
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
