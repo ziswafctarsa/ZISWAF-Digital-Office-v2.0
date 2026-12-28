@@ -185,7 +185,7 @@ export function CorrespondenceDialog({writesEnabled=true,client,profile,row,cate
        <input type="checkbox" checked={receivedConfirmed} onChange={e=>{setReceivedConfirmed(e.target.checked);if(e.target.checked&&!receivedDate)setReceivedDate(todayWib())}}/>
        <span>Tandai surat sudah diterima</span>
       </label>
-      {receivedConfirmed&&<div className="stage03-fields" style={{marginTop:10}}>
+      {receivedConfirmed&&<div className="stage03-fields received-fields">
        <label>Tanggal diterima<input type="date" value={receivedDate} onChange={e=>setReceivedDate(e.target.value)}/></label>
        <label>Diterima oleh<input maxLength={200} value={receivedBy} onChange={e=>setReceivedBy(e.target.value)} placeholder="Nama petugas penerima"/></label>
       </div>}
