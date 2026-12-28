@@ -15,11 +15,12 @@ type Entry = {
   open_children?: number
 }
 
-export function DispositionPanel({client, document, profile, writesEnabled}: {
+export function DispositionPanel({client, document, profile, writesEnabled, onChanged}: {
   client: SupabaseClient
   document: OfficeDocument
   profile: OfficeProfile
   writesEnabled: boolean
+  onChanged?: () => void
 }) {
   const [entries, setEntries] = useState<Entry[]>([])
   const [directory, setDirectory] = useState<Person[]>([])
@@ -126,6 +127,7 @@ export function DispositionPanel({client, document, profile, writesEnabled}: {
       pendingId.current = null
       chooseParent(null)
       setMessage(parent ? 'Disposisi diteruskan.' : 'Disposisi dikirim.')
+      onChanged?.()
       await reload()
     } catch (reason) {
       setError((reason as Error).message || 'Disposisi gagal dikirim.')
@@ -146,6 +148,7 @@ export function DispositionPanel({client, document, profile, writesEnabled}: {
       if (result.error) throw result.error
       if (parent?.id === entry.id) chooseParent(null)
       setMessage('Disposisi selesai.')
+      onChanged?.()
       await reload()
     } catch (reason) {
       setError((reason as Error).message || 'Disposisi gagal diselesaikan.')
