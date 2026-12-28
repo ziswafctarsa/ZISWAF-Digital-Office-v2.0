@@ -1,9 +1,11 @@
 import {Component,lazy,Suspense,useEffect,useState,useRef,type FormEvent,type ReactNode} from 'react'
 import type {Session,SupabaseClient} from '@supabase/supabase-js'
-import {LogIn,LogOut,LockKeyhole,FileText,Search,Menu,RefreshCw,ShieldCheck,LayoutDashboard,Inbox,Send,FileSignature,FolderHeart} from 'lucide-react'
-import {officeClient,officeEnvironment,getOfficeData,canReadRegisterHistory,type OfficeRelease,officeRoleLabels,officeStatusLabels,type OfficeProfile,type OfficeDocument,type OfficeCategory,type OfficeType} from '../lib/officeBackend'
+import {Bell,CalendarDays,ChartNoAxesCombined,ChevronDown,ClipboardList,Clock3,Database,FilePenLine,FileSignature,FileText,Files,Folder,FolderArchive,LayoutDashboard,ListChecks,LockKeyhole,LogIn,LogOut,Mail,Menu,Moon,NotebookPen,PanelLeftClose,PanelLeftOpen,PanelRightClose,PanelRightOpen,Plus,RefreshCw,ScanText,Search,Settings,ShieldCheck,Sun,UsersRound} from 'lucide-react'
+import {officeClient,officeEnvironment,getOfficeData,canReadRegisterHistory,type OfficeRelease,officeRoleLabels,officeStatusLabels,type OfficeProfile,type OfficeDocument,type OfficeType} from '../lib/officeBackend'
 
-import {Operations} from './Operations'
+import {Operations,MigrationSummary} from './Operations'
+import {OfficeHome,OfficeQueue,DocumentBadge,registerIcons,useOfficeAssignments} from './OfficeHome'
+import {LetterTemplatePicker} from '../features/LetterComposer'
 import {Migration} from './Migration'
 import {HistoricalArchiveImport,RegisterHistory} from './HistoricalArchive'
 import {OfficeReceipts} from './OfficeReceipts'
@@ -14,7 +16,7 @@ import {ContactWorkspace} from './ContactWorkspace'
 import {MonitoringWorkspace} from './MonitoringWorkspace'
 import {TteDemo} from './TteDemo'
 import {Stage09Messages,type NoticeDraft} from './Stage09Messages'
-import {CorrespondenceDialog} from './CorrespondenceDialog'
+import {CorrespondenceDialog,type OfficeTemplate} from './CorrespondenceDialog'
 import {driveRequest,type DriveStatus} from '../lib/driveClient'
 const setupFromInvite=typeof window!=='undefined'&&/[#&?]type=(invite|recovery)(&|$)/.test(window.location.href)
 const DocumentOcr=lazy(()=>import('../features/DocumentOcr').then(module=>({default:module.DocumentOcr})))
@@ -36,7 +38,6 @@ class DocumentToolBoundary extends Component<{name: string; children: ReactNode}
  }
 }
 
-const icons:Record<string,typeof FileText>={incoming:Inbox,outgoing:Send,director:ShieldCheck,contract:FileSignature,proposal:FolderHeart}
 function AuthCard({children}:{children:React.ReactNode}){return <main className="app office-auth"><section className="panel office-auth-card"><img src="/brand/ziswaf-logo.png" alt="ZISWAF CTARSA"/><div className="office-auth-title"><LockKeyhole size={18}/><span>Digital Office 2.0 · {officeEnvironment==='production'?'Production':'Staging'}</span></div>{children}</section></main>}
 function Login({client}:{client:SupabaseClient}){
  const [email,setEmail]=useState(''),[password,setPassword]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[reset,setReset]=useState(false)
@@ -49,28 +50,252 @@ function RecoverPassword({client,onDone}:{client:SupabaseClient;onDone:()=>void}
  return <AuthCard><h1>Atur kata sandi baru</h1><form onSubmit={submit}><label>Kata sandi baru<input type="password" autoComplete="new-password" required minLength={12} value={password} onChange={e=>setPassword(e.target.value)}/></label><label>Konfirmasi kata sandi<input type="password" autoComplete="new-password" required minLength={12} value={confirm} onChange={e=>setConfirm(e.target.value)}/></label><button className="primary" disabled={busy}>Simpan kata sandi</button></form>{error&&<p role="alert">{error}</p>}</AuthCard>
 }
 function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{client:SupabaseClient;profile:OfficeProfile;release:OfficeRelease;onLogout:()=>void;onChangePassword:()=>void}){
- const [data,setData]=useState<{categories:OfficeCategory[];types:OfficeType[];documents:OfficeDocument[]}|null>(null),[error,setError]=useState(''),[refresh,setRefresh]=useState(0),[page,setPage]=useState(()=>profile.role_id==='administrator'&&new URLSearchParams(window.location.search).get('drive')==='connected'?'drive':'dashboard'),[query,setQuery]=useState(''),[detail,setDetail]=useState<OfficeDocument|null>(null),[menu,setMenu]=useState(false),[creating,setCreating]=useState(false),[statusFilter,setStatusFilter]=useState('')
- useEffect(()=>{const controller=new AbortController();setData(null);setError('');getOfficeData(client,controller.signal).then(result=>{if(!controller.signal.aborted)setData(result)},()=>{if(!controller.signal.aborted)setError('Data belum dapat dibaca. Coba muat ulang.')});return()=>controller.abort()},[client,refresh])
- const categories=data?.categories||[],documents=data?.documents||[]
- const [viewRegisterHistory,setViewRegisterHistory]=useState(false)
+ const [data,setData]=useState<Awaited<ReturnType<typeof getOfficeData>>|null>(null)
+ const [error,setError]=useState('')
+ const [refresh,setRefresh]=useState(0)
+ const [page,setPage]=useState(()=>profile.role_id==='administrator'&&new URLSearchParams(window.location.search).get('drive')==='connected'?'drive':'dashboard')
+ const [query,setQuery]=useState('')
+ const [globalQuery,setGlobalQuery]=useState('')
+ const [detail,setDetail]=useState<OfficeDocument|null>(null)
+ const [creation,setCreation]=useState<{category:string;template?:OfficeTemplate}|null>(null)
+ const [statusFilter,setStatusFilter]=useState('')
+ const [viewHistory,setViewHistory]=useState(false)
  const [noticeDraft,setNoticeDraft]=useState<NoticeDraft|null>(null)
+ const [menu,setMenu]=useState(false)
+ const [leftHidden,setLeftHidden]=useState(false)
+ const [rightHidden,setRightHidden]=useState(false)
+ const [drawerOpen,setDrawerOpen]=useState(false)
+ const [popover,setPopover]=useState<'new'|'profile'|null>(null)
+ const [dark,setDark]=useState(false)
+
+ useEffect(()=>{
+  const controller=new AbortController()
+  setError('')
+  void getOfficeData(client,controller.signal).then(result=>{
+   if(!controller.signal.aborted)setData(result)
+  },()=>{if(!controller.signal.aborted)setError('Data belum dapat dibaca. Coba muat ulang.')})
+  return()=>controller.abort()
+ },[client,refresh])
+ useEffect(()=>{
+  const close=(event:KeyboardEvent)=>{if(event.key==='Escape'){setPopover(null);setMenu(false);setDrawerOpen(false)}}
+  window.addEventListener('keydown',close)
+  return()=>window.removeEventListener('keydown',close)
+ },[])
+
+ const categories=data?.categories||[]
+ const documents=data?.documents||[]
+ const isHome=page==='dashboard'
  const staging=release.environment==='staging'
+ const admin=profile.role_id==='administrator'
+ const canWrite=release.writes_enabled&&['administrator','secretariat','staff'].includes(profile.role_id)
+ const canReadHistory=['administrator','secretariat'].includes(profile.role_id)
  const secretariatReady=staging||release.secretariat_modules_ready===true
- const receiptsReady=release.zakat_receipt_ready===true&&profile.role_id==='administrator'
- const operationPages:Record<string,string>={
-  notifications:'Notifikasi',reports:'Laporan',audit:'Audit Log',backup:'Backup & Restore',migration:'Migrasi & UAT',drive:'Google Drive',
-  ...(receiptsReady?{receipts:'Bukti Setor Zakat'}:{}),
-  ...(secretariatReady?{tasks:'Tugas',agenda:'Agenda',contacts:'Kontak',monitoring:'Monitoring Kontrak & Proposal'}:{}),
-  ...(staging?{ocr:'OCR Dokumen',tte:'TTE DEMO',messages:'Pemberitahuan DEMO'}:{}),
- }
- const hasRegisterHistory=categories.some(category=>category.id===page)&&canReadRegisterHistory(profile.role_id,page)
- const showsRegisterHistory=hasRegisterHistory&&viewRegisterHistory
- const titleFor=(category:string)=>categories.find(c=>c.id===category)?.label||category
+ const receiptsReady=release.zakat_receipt_ready===true&&admin
+ const pending=documents.filter(document=>document.status==='pending')
+ const assigned=useOfficeAssignments(client,profile.id,refresh,isHome||page==='inbox'||page==='disposition',page==='disposition')
+ const registry=categories.find(category=>category.id===page)
+ const hasHistory=Boolean(registry&&canReadRegisterHistory(profile.role_id,page))||(page==='search'&&canReadHistory)
+ const historyVisible=hasHistory&&viewHistory
+ const recordPage=Boolean(registry)||page==='search'||page==='archive'
+ const role=officeRoleLabels[profile.role_id]
+ const initials=profile.display_name.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()||'ZS'
+ const categoryLabels=Object.fromEntries(categories.map(category=>[category.id,category.label]))
+ const titleFor=(category:string)=>categoryLabels[category]||category
  const typeFor=(row:OfficeDocument)=>data?.types.find(t=>t.category_id===row.category_id&&t.code===row.type_code)?.label||row.type_code
- const filtered=documents.filter(row=>(page==='dashboard'||row.category_id===page)&&(statusFilter?row.status===statusFilter:page!=='dashboard'||row.status!=='archived')&&[row.number,row.subject,row.party,typeFor(row)].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
- const navigate=(next:string,showHistory=false)=>{setViewRegisterHistory(showHistory);setPage(next);setMenu(false);setQuery('');setStatusFilter('');setDetail(null);setCreating(false)}
- return <div className="app office-staging"><aside className={'sidebar '+(menu?'show':'')}><div className="brand-block"><img src="/brand/ziswaf-logo.png" alt="ZISWAF CTARSA"/><div className="brand-text">ZISWAF <span>2.0</span><small>Digital Office</small></div></div><nav aria-label="Navigasi utama"><span className="nav-caption">REGISTER</span><button className={'nav-item '+(page==='dashboard'?'selected':'')} onClick={()=>navigate('dashboard')}><LayoutDashboard/> Dashboard</button>{categories.map(c=>{const Icon=icons[c.id]||FileText;return <button key={c.id} className={'nav-item '+(page===c.id?'selected':'')} onClick={()=>navigate(c.id)}><Icon/>{c.label}</button>})}<span className="nav-caption">OPERASIONAL</span>{Object.entries(operationPages).filter(([key])=>key==="messages"?["administrator","secretariat"].includes(profile.role_id):["backup","migration","drive"].includes(key)?profile.role_id==="administrator":key==="audit"?["administrator","reviewer"].includes(profile.role_id):true).map(([key,label])=><button className={"nav-item "+(page===key?"selected":"")} key={key} onClick={()=>navigate(key)}><FileText/>{label}</button>)}<span className="nav-caption">ALAT DOKUMEN</span><button className="nav-item" onClick={()=>navigate("pdf")}><FileText/> Sat-set PDF</button></nav><div className="sidebar-bottom"><strong>{profile.display_name}</strong><small>{officeRoleLabels[profile.role_id]} · {release.environment==='production'?'Production':'Staging'}</small><button className="text-btn" onClick={onChangePassword}><LockKeyhole size={15}/> Atur kata sandi</button><button className="text-btn" onClick={onLogout}><LogOut size={15}/> Keluar</button></div></aside>{menu&&<button className="mobile-scrim" aria-label="Tutup menu" onClick={()=>setMenu(false)}/>}<main className="workspace"><div className="content"><div className="page-heading"><div><button className="icon-btn mobile-only" aria-label="Buka menu" onClick={()=>setMenu(true)}><Menu/></button><h1>{page==='dashboard'?'Dashboard':page==='pdf'?'Sat-set PDF':operationPages[page]||titleFor(page)}</h1><p>{officeRoleLabels[profile.role_id]} · Data sesuai hak akses</p></div><div className="stage03-actions">{page!=="pdf"&&<button className="secondary" onClick={()=>navigate("pdf")}><FileText size={16}/> Sat-set PDF</button>}{page!=="pdf"&&!operationPages[page]&&data&&release.writes_enabled&&["administrator","secretariat","staff"].includes(profile.role_id)&&<button className="primary" onClick={()=>setCreating(true)}>+ Buat dokumen</button>}<button className="secondary" onClick={()=>setRefresh(old=>old+1)}><RefreshCw size={15}/> Muat ulang</button></div></div><div className="demo-banner"><ShieldCheck size={18}/><div>{release.environment==='production'?'ZISWAF Digital Office · Production':'Staging Tahap 07 · Release'} <span>{!release.writes_enabled?'Freeze — operasional baca saja':release.environment==='production'?'Nomor resmi, arsip privat dan rekap database.':'Nomor DEMO dan data uji.'}</span></div></div>{page==="pdf"?<DocumentToolBoundary name="Sat-set PDF"><Suspense fallback={<section className="panel empty">Memuat alat PDF…</section>}><SatSetPdf/></Suspense></DocumentToolBoundary>:error?<section className="panel empty"><p role="alert">{error}</p><button className="primary" onClick={()=>setRefresh(old=>old+1)}>Coba lagi</button></section>:!data?<section className="panel empty" role="status">Memuat data…</section>:<>{page==="receipts"&&receiptsReady&&<OfficeReceipts client={client} writesEnabled={release.writes_enabled}/>}{page==="migration"&&profile.role_id==="administrator"&&<><Migration client={client} categories={categories} types={data.types} documents={documents}/><HistoricalArchiveImport client={client} release={release}/></>}{page==="tasks"&&secretariatReady&&<TaskWorkspace client={client} profile={profile} writesEnabled={release.writes_enabled} refresh={refresh}/>}{page==="agenda"&&secretariatReady&&<AgendaWorkspace client={client} profile={profile} writesEnabled={release.writes_enabled} refresh={refresh}/>}{page==="contacts"&&secretariatReady&&<ContactWorkspace client={client} profile={profile} writesEnabled={release.writes_enabled} refresh={refresh}/>}{page==="monitoring"&&secretariatReady&&<MonitoringWorkspace client={client} profile={profile} documents={documents} writesEnabled={release.writes_enabled} refresh={refresh} onOpen={setDetail}/>}{page==="ocr"&&release.environment==="staging"&&<DocumentToolBoundary name="OCR Dokumen"><Suspense fallback={<p role="status">Memuat OCR…</p>}><DocumentOcr/></Suspense></DocumentToolBoundary>}{page==="tte"&&release.environment==="staging"&&<TteDemo client={client} profile={profile} documents={documents} writesEnabled={release.writes_enabled} refresh={refresh} onOpen={setDetail} onNotify={draft=>{setNoticeDraft(draft);navigate("messages")}}/>}{page==="messages"&&release.environment==="staging"&&<Stage09Messages client={client} profile={profile} writesEnabled={release.writes_enabled} refresh={refresh} initial={noticeDraft}/>}{page==="drive"&&profile.role_id==="administrator"&&<DriveSettings key={refresh} client={client}/>}{(page==="dashboard"||operationPages[page]&&!["receipts","migration","drive","tasks","agenda","contacts","monitoring","ocr","tte","messages"].includes(page))&&<Operations client={client} profile={profile} documents={documents} categories={categories} onOpen={setDetail} onOpenHistory={category=>navigate(category,true)} page={page} refresh={refresh}/ >}{!operationPages[page]&&<>{page==='dashboard'&&<section className="category-grid office-category-grid">{categories.map(c=><button className="category-card" key={c.id} onClick={()=>navigate(c.id)}><b>{documents.filter(row=>row.category_id===c.id&&row.status!=='archived').length}</b><span>{c.label}</span><small>Dokumen aktif</small></button>)}</section>}<section className="panel register-panel">{hasRegisterHistory&&<div className="filters" role="group" aria-label="Tampilan register"><button type="button" className={showsRegisterHistory?'secondary':'primary'} aria-pressed={!showsRegisterHistory} onClick={()=>setViewRegisterHistory(false)}>Dokumen</button><button type="button" className={showsRegisterHistory?'primary':'secondary'} aria-pressed={showsRegisterHistory} onClick={()=>setViewRegisterHistory(true)}>Riwayat</button></div>}<div className="filters"><div className="filter-search"><Search size={17}/><input placeholder={showsRegisterHistory?'Cari nomor, perihal, pihak atau file…':'Cari nomor, perihal, pihak…'} value={query} onChange={e=>setQuery(e.target.value)} aria-label={showsRegisterHistory?'Cari riwayat':'Cari dokumen'}/></div>{!showsRegisterHistory&&<select aria-label="Status dokumen" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">{page==='dashboard'?'Dokumen aktif':'Semua status'}</option>{Object.entries(officeStatusLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select>}</div>{!showsRegisterHistory&&<div className="table-scroll"><table><thead><tr><th>Nomor dan perihal</th><th>Pengirim / penerima</th><th>Jenis</th><th>Tanggal</th><th>Status</th></tr></thead><tbody>{filtered.map(row=><tr key={row.id}><td><button className="letter-cell" onClick={()=>setDetail(row)}><span className="file-icon blue"><FileText size={17}/></span><span><strong>{row.subject}</strong><small>{row.number||'Draf'}</small></span></button></td><td data-label="Pengirim / penerima">{row.party}</td><td data-label="Jenis">{typeFor(row)}</td><td data-label="Tanggal">{row.document_date}</td><td data-label="Status">{officeStatusLabels[row.status]||row.status}</td></tr>)}</tbody></table>{!filtered.length&&<div className="empty"><FileText size={30}/><p>Belum ada dokumen yang dapat diakses.</p></div>}</div>}</section>{showsRegisterHistory&&<RegisterHistory key={page} client={client} categoryId={page} registerLabel={titleFor(page)} query={query} refresh={refresh}/>}</>}</>}</div></main>{(detail||creating)&&data&&<CorrespondenceDialog key={detail?.id||"new"} client={client} profile={profile} writesEnabled={release.writes_enabled} production={release.environment==='production'} row={detail} category={page==="dashboard"?(categories[0]?.id||"outgoing"):page} categories={categories} types={data.types} onClose={()=>{setDetail(null);setCreating(false);setRefresh(n=>n+1)}} onChanged={()=>{}}/>}</div>
+ const filtered=documents.filter(row=>
+  (registry?row.category_id===page:page==='archive'?row.status==='archived':true)&&
+  (!statusFilter||row.status===statusFilter)&&
+  [row.number,row.subject,row.party,typeFor(row)].join(' ').toLowerCase().includes(query.trim().toLowerCase())
+ )
+
+ const navigate=(next:string,showHistory=false)=>{
+  setPage(next);setViewHistory(showHistory);setQuery('');setStatusFilter('');setMenu(false);setDrawerOpen(false)
+  setPopover(null);setDetail(null);setCreation(null)
+ }
+ const openDocument=(row:OfficeDocument)=>{setDrawerOpen(false);setDetail(row)}
+ const openCreate=(category:string,template?:OfficeTemplate)=>{setPopover(null);setCreation({category,template})}
+ const reload=()=>setRefresh(value=>value+1)
+ const togglePanel=()=>{
+  setPopover(null)
+  if(window.matchMedia('(max-width: 1060px)').matches)setDrawerOpen(open=>!open)
+  else setRightHidden(hidden=>!hidden)
+ }
+
+ const navGroups=[
+  {label:'Utama',items:[
+   {id:'dashboard',label:'Dashboard',icon:LayoutDashboard},
+   {id:'inbox',label:'Kotak Masuk',icon:Mail},
+   ...categories.map(category=>({id:category.id,label:category.label,icon:registerIcons[category.id as keyof typeof registerIcons]||FileText})),
+  ]},
+  {label:'Sekretariat',items:[
+   {id:'disposition',label:'Disposisi Surat',icon:ClipboardList},
+   ...(secretariatReady?[
+    {id:'agenda',label:'Agenda & Kalender',icon:CalendarDays},{id:'tasks',label:'Tugas Sekretariat',icon:ListChecks},
+    {id:'meetings',label:'Rapat & Notulen',icon:NotebookPen},{id:'contacts',label:'Kontak',icon:UsersRound},
+   ]:[]),
+   ...(canWrite?[{id:'templates',label:'Buat Surat',icon:FilePenLine}]:[]),
+   ...(receiptsReady?[{id:'receipts',label:'Bukti Setor Zakat',icon:FileText}]:[]),
+   {id:'archive',label:'Arsip Digital',icon:FolderArchive},
+  ]},
+  {label:'Manajemen',items:[
+   {id:'reports',label:'Laporan',icon:ChartNoAxesCombined},
+   ...(secretariatReady?[{id:'monitoring',label:'Monitoring Kontrak & Proposal',icon:Clock3}]:[]),
+   ...(admin||profile.role_id==='reviewer'?[{id:'audit',label:'Audit Log',icon:ShieldCheck}]:[]),
+   ...(admin?[
+    {id:'drive',label:'Google Drive',icon:Folder},{id:'migration',label:'Migrasi & UAT',icon:Database},
+    {id:'backup',label:'Backup & Restore',icon:Database},
+   ]:[]),
+   {id:'settings',label:'Pengaturan',icon:Settings},
+  ]},
+  {label:'Alat dokumen',items:[
+   {id:'pdf',label:'Sat-set PDF',icon:Files},
+   ...(staging?[
+    {id:'ocr',label:'OCR Dokumen',icon:ScanText},{id:'tte',label:'TTE DEMO',icon:FileSignature},
+    ...((admin||profile.role_id==='secretariat')?[{id:'messages',label:'Pemberitahuan DEMO',icon:Bell}]:[]),
+   ]:[]),
+  ]},
+ ]
+ const pageTitle=page==='search'?'Hasil pencarian':navGroups.flatMap(group=>group.items).find(item=>item.id===page)?.label||titleFor(page)
+
+ return <div className={['app','office-staging',leftHidden?'left-hidden':'',rightHidden?'right-hidden':'',drawerOpen?'drawer-open':'',dark?'dark':''].join(' ')}>
+  <aside id="navigation" className={'sidebar '+(menu?'show open':'')}>
+   <div className="brand-block"><img src="/brand/ziswaf-logo.png" alt="ZISWAF CTARSA"/>
+    <div className="brand-text">Digital Office <span>2.0</span><small>Sekretariat ZISWAF</small></div>
+    <button className="icon-btn mobile-only" onClick={()=>setMenu(false)} aria-label="Tutup menu"><PanelLeftClose size={20}/></button>
+   </div>
+   <nav aria-label="Navigasi utama">{navGroups.map(group=><div key={group.label}><span className="nav-caption">{group.label}</span>
+    {group.items.map(({id,label,icon:Icon})=><button key={id} className={'nav-item '+(page===id?'selected':'')} onClick={()=>navigate(id)}>
+     <Icon/>{label}{id==='inbox'&&pending.length+assigned.items.length>0&&<span className="nav-counter">{pending.length+assigned.items.length}</span>}
+    </button>)}
+   </div>)}</nav>
+   <div className="sidebar-bottom"><div className="demo-chip"><span/>{staging?'Lingkungan staging':'Production'}</div>
+    <small>{release.writes_enabled?role:'Mode baca saja'}</small>
+   </div>
+  </aside>
+  {menu&&<button className="mobile-scrim" aria-label="Tutup navigasi" onClick={()=>setMenu(false)}/>}
+  <div className="workspace"><main className={'content '+(isHome?'home':'')}>
+   <div className="inline-tools">
+    <button className="icon-btn panel-toggle left-toggle" aria-controls="navigation" aria-expanded={!leftHidden} aria-label={leftHidden?'Tampilkan menu kiri':'Sembunyikan menu kiri'} onClick={()=>setLeftHidden(!leftHidden)}>
+     {leftHidden?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}
+    </button>
+    <button className="icon-btn mobile-only" aria-label="Buka menu" onClick={()=>setMenu(true)}><Menu/></button>
+    <form className="global-search" onSubmit={event=>{event.preventDefault();navigate('search',canReadHistory&&Boolean(globalQuery.trim()));setQuery(globalQuery)}}>
+     <Search size={17}/><input aria-label="Cari semua surat" enterKeyHint="search" placeholder="Cari surat…" value={globalQuery} onChange={event=>setGlobalQuery(event.target.value)}/>
+     <button type="submit" className="search-enter" aria-label="Cari">↵</button>
+    </form>
+    {(canWrite||receiptsReady)&&<div className="new-button-wrap">
+     <button className="primary new-button" aria-label="Buat Baru" aria-expanded={popover==='new'} onClick={()=>setPopover(popover==='new'?null:'new')}><Plus size={17}/> Buat Baru <ChevronDown size={14}/></button>
+     {popover==='new'&&<div className="new-pop">
+      {canWrite&&<button className="new-letter-menu" onClick={()=>navigate('templates')}><FilePenLine size={17}/> Buat Surat</button>}
+      {receiptsReady&&<button className="new-letter-menu" onClick={()=>navigate('receipts')}><FileText size={17}/> Bukti Setor Zakat</button>}
+      {canWrite&&<><strong>Catat dokumen</strong>{categories.map(category=><button key={category.id} onClick={()=>openCreate(category.id)}>{category.label}</button>)}</>}
+     </div>}
+    </div>}
+    {isHome&&<button className="icon-btn panel-toggle right-toggle" aria-controls="activity" aria-label="Tampilkan atau sembunyikan panel aktivitas" onClick={togglePanel}>
+     {rightHidden?<PanelRightOpen size={19}/>:<PanelRightClose size={19}/>}
+    </button>}
+   </div>
+   <div className="account-tools">
+    <button className="icon-btn icon-notif" aria-label="Notifikasi" onClick={()=>navigate('inbox')}><Bell size={20}/>{pending.length+assigned.items.length>0&&<i/>}</button>
+    <button className="profile-button" aria-label="Profil pengguna" aria-expanded={popover==='profile'} onClick={()=>setPopover(popover==='profile'?null:'profile')}>
+     <span className="avatar">{initials}</span><span className="profile-name"><b>{profile.display_name}</b><small>{role}</small></span><ChevronDown size={15}/>
+    </button>
+    {popover==='profile'&&<div className="popover profile-pop">
+     <strong>{profile.display_name}</strong><small>{role}</small>
+     <button onClick={()=>{setDark(!dark);setPopover(null)}}>{dark?<Sun size={16}/>:<Moon size={16}/>} {dark?'Mode terang':'Mode gelap'}</button>
+     <button onClick={()=>navigate('settings')}><Settings size={16}/> Pengaturan</button>
+     <button onClick={onLogout}><LogOut size={16}/> Keluar</button>
+    </div>}
+   </div>
+   {!isHome&&<div className="page-heading"><div><h1>{pageTitle}</h1></div><div className="stage03-actions">
+    {registry&&canWrite&&<button className="primary" onClick={()=>openCreate(registry.id)}><Plus size={16}/> Catat dokumen</button>}
+    <button className="secondary" onClick={reload}><RefreshCw size={15}/> Muat ulang</button>
+   </div></div>}
+   {!isHome&&(!release.writes_enabled||staging)&&<div className="demo-banner"><ShieldCheck size={18}/>
+    <div>{staging?'Staging':'Production'} <span>{release.writes_enabled?'Nomor DEMO dan data uji.':'Operasional dalam mode baca saja.'}</span></div>
+   </div>}
+   {page==='pdf'?<DocumentToolBoundary name="Sat-set PDF"><Suspense fallback={<section className="panel empty">Memuat alat PDF…</section>}><SatSetPdf/></Suspense></DocumentToolBoundary>
+   :error?<section className="panel empty"><p role="alert">{error}</p><button className="primary" onClick={reload}>Coba lagi</button></section>
+   :!data?<section className="panel empty" role="status">Memuat data…</section>
+   :<>
+    {isHome&&<OfficeHome client={client} profile={profile} documents={documents} categories={categories} pending={pending} assignments={assigned.items}
+     staging={staging} calendarReady={secretariatReady} writesEnabled={release.writes_enabled} refresh={refresh} onNavigate={navigate} onOpen={openDocument} drawerOpen={drawerOpen} onClosePanel={()=>setDrawerOpen(false)}/>}
+    {(page==='inbox'||page==='disposition')&&<OfficeQueue pending={pending} assignments={assigned.items} documents={documents} categories={categories}
+     onOpen={openDocument} error={assigned.error} onlyDispositions={page==='disposition'}/>}
+    {page==='disposition'&&<section className="panel ops-panel"><div className="stage03-actions">
+     <button className="secondary" onClick={()=>navigate('incoming')}>Buka register Surat Masuk</button>
+    </div></section>}
+    {page==='templates'&&canWrite&&<OfficeTemplatePicker client={client} types={data.types} onSelect={template=>openCreate(template.category_id,template)}/>}
+    {page==='receipts'&&receiptsReady&&<OfficeReceipts client={client} writesEnabled={release.writes_enabled}/>}
+    {page==='migration'&&admin&&<><Migration client={client} categories={categories} types={data.types} documents={documents}/><HistoricalArchiveImport client={client} release={release}/></>}
+    {page==='tasks'&&secretariatReady&&<TaskWorkspace client={client} profile={profile} writesEnabled={release.writes_enabled} refresh={refresh}/>}
+    {(page==='agenda'||page==='meetings')&&secretariatReady&&<AgendaWorkspace key={page} client={client} profile={profile} writesEnabled={release.writes_enabled} refresh={refresh}/>}
+    {page==='contacts'&&secretariatReady&&<ContactWorkspace client={client} profile={profile} writesEnabled={release.writes_enabled} refresh={refresh}/>}
+    {page==='monitoring'&&secretariatReady&&<MonitoringWorkspace client={client} profile={profile} documents={documents} writesEnabled={release.writes_enabled} refresh={refresh} onOpen={openDocument}/>}
+    {page==='ocr'&&staging&&<DocumentToolBoundary name="OCR Dokumen"><Suspense fallback={<p role="status">Memuat OCR…</p>}><DocumentOcr/></Suspense></DocumentToolBoundary>}
+    {page==='tte'&&staging&&<TteDemo client={client} profile={profile} documents={documents} writesEnabled={release.writes_enabled} refresh={refresh} onOpen={openDocument} onNotify={draft=>{setNoticeDraft(draft);navigate('messages')}}/>}
+    {page==='messages'&&staging&&<Stage09Messages client={client} profile={profile} writesEnabled={release.writes_enabled} refresh={refresh} initial={noticeDraft}/>}
+    {page==='drive'&&admin&&<DriveSettings key={refresh} client={client}/>}
+    {['reports','audit','backup'].includes(page)&&<Operations client={client} profile={profile} documents={documents} categories={categories} onOpen={openDocument} onOpenHistory={id=>navigate(id,true)} page={page} refresh={refresh}/>}
+    {page==='settings'&&<section className="panel ops-panel"><h2>Profil &amp; tampilan</h2><p>{profile.display_name} · {role}</p>
+     <div className="stage03-actions">
+      <button className="secondary" onClick={()=>setDark(!dark)}>{dark?<Sun size={16}/>:<Moon size={16}/>} {dark?'Mode terang':'Mode gelap'}</button>
+      <button className="secondary" onClick={onChangePassword}><LockKeyhole size={16}/> Atur kata sandi</button>
+      <button className="secondary" onClick={onLogout}><LogOut size={16}/> Keluar</button>
+     </div>
+    </section>}
+    {page==='archive'&&canReadHistory&&<MigrationSummary client={client} refresh={refresh} categories={categories.filter(category=>canReadRegisterHistory(profile.role_id,category.id))} onOpen={id=>navigate(id,true)}/>}
+    {recordPage&&<>
+     <section className="panel register-panel">
+      {hasHistory&&<div className="filters" role="group" aria-label="Tampilan register"><button type="button" className={historyVisible?'secondary':'primary'} aria-pressed={!historyVisible} onClick={()=>setViewHistory(false)}>Dokumen</button>
+       <button type="button" className={historyVisible?'primary':'secondary'} aria-pressed={historyVisible} onClick={()=>setViewHistory(true)}>Riwayat</button>
+      </div>}
+      <div className="filters"><div className="filter-search"><Search size={17}/><input placeholder={historyVisible?'Cari nomor, perihal, pihak atau file…':'Cari nomor, perihal, pihak…'} value={query} onChange={event=>setQuery(event.target.value)} aria-label={historyVisible?'Cari riwayat':'Cari dokumen'}/></div>
+       {!historyVisible&&page!=='archive'&&<select aria-label="Status dokumen" value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}>
+        <option value="">Semua status</option>{Object.entries(officeStatusLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+       </select>}
+      </div>
+      {!historyVisible&&<div className="table-scroll">
+       <table><thead><tr><th>Nomor dan perihal</th><th>Pengirim / penerima</th><th>Jenis</th><th>Tanggal</th><th>Status</th></tr></thead>
+        <tbody>{filtered.map(row=><tr key={row.id}><td><button className="letter-cell" onClick={()=>openDocument(row)}>
+         <span className="file-icon blue"><FileText size={17}/></span><span><strong>{row.subject}</strong><small>{row.number||'Draf'}</small></span>
+        </button></td><td data-label="Pengirim / penerima">{row.party}</td><td data-label="Jenis">{typeFor(row)}</td>
+        <td data-label="Tanggal">{row.document_date}</td><td data-label="Status"><DocumentBadge status={row.status}/></td></tr>)}</tbody>
+       </table>
+       {!filtered.length&&<div className="empty"><FileText size={30}/><p>{page==='archive'?'Belum ada dokumen operasional yang diarsipkan.':'Tidak ada dokumen yang cocok.'}</p></div>}
+      </div>}
+     </section>
+     {historyVisible&&<RegisterHistory key={page} client={client} categoryId={registry?.id} registerLabel={registry?.label||'persuratan'} categoryLabels={categoryLabels} query={query} refresh={refresh}/>}
+    </>}
+   </>}
+  </main></div>
+  {(detail||creation)&&data&&<CorrespondenceDialog key={detail?.id||creation?.template?.id||creation?.category}
+   client={client} profile={profile} writesEnabled={release.writes_enabled} production={!staging} row={detail}
+   category={creation?.category||detail?.category_id||'incoming'} initialTemplate={creation?.template} categories={categories} types={data.types}
+   onClose={()=>{setDetail(null);setCreation(null)}} onChanged={reload}/>}
+ </div>
 }
+
+function OfficeTemplatePicker({client,types,onSelect}:{client:SupabaseClient;types:OfficeType[];onSelect:(template:OfficeTemplate)=>void}){
+ const [available,setAvailable]=useState<OfficeTemplate[]|null>(null)
+ const [error,setError]=useState(false)
+ useEffect(()=>{
+  const controller=new AbortController()
+  void client.from('document_templates').select('id,category_id,type_code,title').eq('active',true).abortSignal(controller.signal).then(result=>{
+   if(controller.signal.aborted)return
+   if(result.error)setError(true)
+   else setAvailable(result.data)
+  })
+  return()=>controller.abort()
+ },[client])
+ if(error)return <section className="panel empty"><p role="alert">Template belum dapat dimuat.</p></section>
+ if(!available)return <p role="status">Memuat jenis surat…</p>
+ const enabled=available.filter(template=>types.some(type=>type.active&&type.category_id===template.category_id&&type.code===template.type_code))
+ if(!enabled.length)return <section className="panel empty">Belum ada template aktif.</section>
+ const templates=new Map(enabled.map(template=>[template.id,template]))
+ return <LetterTemplatePicker availableIds={new Set(templates.keys())} onSelect={id=>{const template=templates.get(id);if(template)onSelect(template)}}/>
+}
+
 export function Stage02App(){
  const client=officeClient
  useEffect(()=>{document.title='ZISWAF Digital Office 2.0 — '+(officeEnvironment==='production'?'Production':'Staging Tahap 07')},[])

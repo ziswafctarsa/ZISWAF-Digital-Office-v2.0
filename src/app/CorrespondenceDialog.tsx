@@ -9,14 +9,25 @@ import {generateLetterBody,newLetterFields,templateDefaultFormatting,createTempl
 import {officeStatusLabels,type OfficeDocument,type OfficeProfile,type OfficeCategory,type OfficeType} from '../lib/officeBackend'
 
 type Draft = {category_id:string;type_code:string;subject:string;party:string;document_date:string;classification:string;note:string;expires_on:string;template_id:string|null;draft_content:unknown}
-type Template = {id:string;category_id:string;type_code:string;title:string}
+export type OfficeTemplate = {id:string;category_id:string;type_code:string;title:string}
 type Approval = {id:string;action:string;note:string;created_at:string}
 
-export function CorrespondenceDialog({production=false,writesEnabled=true,client,profile,row,category,categories,types,onClose,onChanged}:{production?:boolean;writesEnabled?:boolean;client:SupabaseClient;profile:OfficeProfile;row:OfficeDocument|null;category:string;categories:OfficeCategory[];types:OfficeType[];onClose:()=>void;onChanged:()=>void}){
- const [doc,setDoc]=useState(row),[editing,setEditing]=useState(!row),[composer,setComposer]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('')
+export function CorrespondenceDialog({production=false,writesEnabled=true,client,profile,row,category,categories,types,initialTemplate,onClose,onChanged}:{production?:boolean;writesEnabled?:boolean;client:SupabaseClient;profile:OfficeProfile;row:OfficeDocument|null;category:string;categories:OfficeCategory[];types:OfficeType[];initialTemplate?:OfficeTemplate;onClose:()=>void;onChanged:()=>void}){
+ const [doc,setDoc]=useState(row),[editing,setEditing]=useState(!row),[composer,setComposer]=useState(Boolean(initialTemplate)),[busy,setBusy]=useState(false),[error,setError]=useState('')
  const [id]=useState(()=>row?.id||crypto.randomUUID())
- const [draft,setDraft]=useState<Draft>(()=>row?{...row,expires_on:row.expires_on||'',template_id:row.template_id,draft_content:row.draft_content}:{category_id:category,type_code:types.find(t=>t.category_id===category&&t.active)?.code||'',subject:'',party:'',document_date:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jakarta'}).format(new Date()),classification:'internal',note:'',expires_on:'',template_id:null,draft_content:null})
- const [templates,setTemplates]=useState<Template[]>([]),[approvals,setApprovals]=useState<Approval[]>([]),[decisionNote,setDecisionNote]=useState(''),[refresh,setRefresh]=useState(0)
+ const [draft,setDraft]=useState<Draft>(()=>{
+  if(row)return {...row,expires_on:row.expires_on||''}
+  const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Jakarta'}).format(new Date())
+  const blank={category_id:category,type_code:types.find(t=>t.category_id===category&&t.active)?.code||'',subject:'',party:'',document_date:date,classification:'internal',note:'',expires_on:'',template_id:null,draft_content:null}
+  if(!initialTemplate)return blank
+  const templateId=initialTemplate.id
+  const fields={...newLetterFields(templateId),documentDate:date}
+  const formatting=templateDefaultFormatting(templateId)
+  const body=generateLetterBody(templateId,fields)
+  const letter:LetterDraft={templateId,fields,body,alignment:'left',formatting,richBody:createTemplateRichBody(templateId,body,formatting)}
+  return {...blank,category_id:initialTemplate.category_id,type_code:initialTemplate.type_code,template_id:templateId,draft_content:letter,subject:fields.subject,party:fields.recipient}
+ })
+ const [templates,setTemplates]=useState<OfficeTemplate[]>([]),[approvals,setApprovals]=useState<Approval[]>([]),[decisionNote,setDecisionNote]=useState(''),[refresh,setRefresh]=useState(0)
  const role=profile.role_id, writer=['administrator','secretariat','staff'].includes(role),manage=writesEnabled&&writer&&(!doc||role!=='staff'||doc.created_by===profile.id),approver=writesEnabled&&['administrator','leadership'].includes(role)
  useEffect(()=>{let active=true;void (async()=>{const t=await client.from('document_templates').select('id,category_id,type_code,title').eq('active',true);if(active&&t.data)setTemplates(t.data);if(doc){const a=await client.from('approval_events').select('id,action,note,created_at').eq('document_id',doc.id).order('created_at');if(active){setApprovals(a.data||[]);if(a.error)setError('Riwayat persetujuan belum dapat dimuat.')}}})();return()=>{active=false}},[client,doc?.id,refresh])
  const change=(key:keyof Draft,value:unknown)=>setDraft(old=>({...old,[key]:value}))

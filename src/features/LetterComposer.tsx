@@ -14,12 +14,12 @@ const groups = [
  {category:'proposal',label:'Proposal Bantuan'}
 ] as const
 
-export function LetterTemplatePicker({onSelect}:{onSelect:(id:string)=>void}) {
+export function LetterTemplatePicker({onSelect,availableIds}:{onSelect:(id:string)=>void;availableIds?:ReadonlySet<string>}) {
  const [query,setQuery]=useState('')
  return <section className="letter-template-picker">
   <label className="template-search">Cari jenis surat<input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Contoh: Surat Tugas, PPP, memo" /></label>
   {groups.map(group=>{
-   const items=letterTemplates.filter(item=>item.category===group.category&&item.title.toLowerCase().includes(query.trim().toLowerCase()))
+   const items=letterTemplates.filter(item=>item.category===group.category&&(!availableIds||availableIds.has(item.id))&&item.title.toLowerCase().includes(query.trim().toLowerCase()))
    if(!items.length)return null
    return <section key={group.category} className="letter-template-group">
     <h2>{group.label}</h2>

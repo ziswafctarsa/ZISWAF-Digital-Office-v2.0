@@ -83,3 +83,19 @@
 .office-planning-day {
   margin-block: 1.2rem;
 }
+
+/* The production dashboard shares the original workspace and activity-panel layout. */
+.office-staging .dashboard-main{min-width:0;padding-bottom:22px}
+.office-staging .home .dashboard-main>.recent{margin-bottom:20px}
+.office-staging .home .inline-tools .global-search{max-width:none}
+.office-staging :is(.priority-panel,.recent,.context-panel)>.muted-small{margin:10px 16px}
+.office-staging .context-panel .context-section:last-child{margin-bottom:18px}
+.office-staging .profile-button .profile-name{min-width:0}
+.office-staging .profile-button .profile-name b{display:block;overflow:hidden;text-overflow:ellipsis;max-width:175px;white-space:nowrap}
+@media (min-width:701px) and (max-width:1060px){
+ .office-staging .home .category-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .office-staging .home .welcome-banner{min-height:210px}
+}
+@media (max-width:700px){
+ .office-staging .profile-button .profile-name{display:none}
+}

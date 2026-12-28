@@ -27,7 +27,7 @@ const fieldLabels:Record<string,string>={
  tglTerima:'Tanggal diterima',berkasNama:'Nama berkas',berkasUrl:'Tautan sumber',berkasFileId:'ID berkas',
 }
 
-export function RegisterHistory({client,categoryId,registerLabel,query,refresh}:{client:SupabaseClient;categoryId:string;registerLabel:string;query:string;refresh:number}){
+export function RegisterHistory({client,categoryId,registerLabel,query,refresh,categoryLabels}:{client:SupabaseClient;categoryId?:string;registerLabel:string;query:string;refresh:number;categoryLabels?:Record<string,string>}){
  const [records,setRecords]=useState<ArchiveRecord[]>([])
  const [selected,setSelected]=useState<ArchiveRecord|null>(null)
  const [kind,setKind]=useState('')
@@ -45,10 +45,10 @@ export function RegisterHistory({client,categoryId,registerLabel,query,refresh}:
    try{
     const all:ArchiveRecord[]=[]
     for(let i=0;;i+=1000){
-     const {data,error}=await client.from('historical_archive').select(columns+',attachments')
-      .eq('category_id',categoryId)
+     const request=client.from('historical_archive').select(columns+',attachments')
       .order('document_date',{ascending:false,nullsFirst:false}).order('source_key')
       .range(i,i+999).abortSignal(controller.signal)
+     const {data,error}=await (categoryId?request.eq('category_id',categoryId):request)
      if(error)throw error
      all.push(...(data as unknown as ArchiveRecord[]))
      if(data.length<1000)break
@@ -81,7 +81,9 @@ export function RegisterHistory({client,categoryId,registerLabel,query,refresh}:
 
  const open=async(id:string)=>{
   setError('')
-  const response=await client.from('historical_archive').select(columns+',raw,attachments').eq('id',id).eq('category_id',categoryId).single()
+  const request=client.from('historical_archive').select(columns+',raw,attachments').eq('id',id)
+  if(categoryId)request.eq('category_id',categoryId)
+  const response=await request.single()
   if(response.error){setError('Detail riwayat belum bisa dibuka. Coba lagi.');return}
   setSelected(response.data as unknown as ArchiveRecord)
  }
@@ -93,13 +95,13 @@ export function RegisterHistory({client,categoryId,registerLabel,query,refresh}:
   </select></label></div>
   {error&&<p role="alert">{error}</p>}
   {loading?<p role="status">Memuat riwayat…</p>:<>
-   <div className="table-scroll"><table><thead><tr><th>Nomor &amp; perihal</th><th>Pihak</th><th>Tanggal surat</th><th>Sumber</th></tr></thead>
+   <div className="table-scroll"><table><thead><tr><th>Nomor &amp; perihal</th><th>Pihak</th><th>Tanggal surat</th>{!categoryId&&<th>Register</th>}<th>Sumber</th></tr></thead>
     <tbody>{filtered.slice(offset,offset+pageSize).map(record=><tr key={record.id}>
      <td><button className="letter-cell" onClick={()=>void open(record.id)}><span>
       <strong>{record.subject||'Perihal belum tercatat'}</strong><small>{record.original_number||'Nomor belum tercatat'}</small>
      </span></button></td>
      <td>{record.party||'—'}</td><td>{record.document_date||'—'}</td>
-     <td>{record.record_kind==='file'?'Inventaris Drive':'Register lama'}</td>
+     {!categoryId&&<td>{categoryLabels?.[record.category_id]||record.category_id}</td>}<td>{record.record_kind==='file'?'Inventaris Drive':'Register lama'}</td>
     </tr>)}</tbody>
    </table></div>
    {!filtered.length&&!error&&<p>Tidak ada riwayat yang cocok.</p>}
@@ -112,7 +114,7 @@ export function RegisterHistory({client,categoryId,registerLabel,query,refresh}:
   {selected&&<div className="overlay" onClick={()=>setSelected(null)}>
    <section role="dialog" aria-modal="true" aria-label="Detail riwayat surat" className="modal wide" onClick={e=>e.stopPropagation()}>
     <header className="modal-head"><div><h2>{selected.subject||'Riwayat surat'}</h2>
-     <p>{registerLabel} · {selected.original_number||'Nomor belum tercatat'}</p>
+     <p>{categoryId?registerLabel:categoryLabels?.[selected.category_id]||selected.category_id} · {selected.original_number||'Nomor belum tercatat'}</p>
     </div><button className="secondary" onClick={()=>setSelected(null)}>Tutup</button></header>
     <div className="detail-body stage03-dialog">
      {selected.flags.length>0&&<p>{selected.flags.map(flag=>flag==='Inventaris file; belum dicocokkan dengan record spreadsheet'?'File dari folder Drive. Pasangan di register lama belum terverifikasi.':flag).join(' · ')}</p>}

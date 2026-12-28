@@ -11,7 +11,7 @@ export function csvCell(value:unknown){let s=String(value??'');if(/^[\s]*[=+@-]/
 export function officeCsv(rows:unknown[][]){return '\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')}
 export function operationalCounts(documents:OfficeDocument[]){return Object.fromEntries(Object.keys(officeStatusLabels).map(s=>[s,documents.filter(d=>d.status===s).length]))}
 const dateLabel=(d:string)=>new Date(d).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})
-function MigrationSummary({client,refresh,categories,onOpen}:{client:SupabaseClient;refresh:number;categories:OfficeCategory[];onOpen:(categoryId:string)=>void}){
+export function MigrationSummary({client,refresh,categories,onOpen}:{client:SupabaseClient;refresh:number;categories:OfficeCategory[];onOpen:(categoryId:string)=>void}){
  const [counts,setCounts]=useState<{total:number;letters:number;files:number}|null>(null)
  const [failed,setFailed]=useState(false)
 

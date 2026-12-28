@@ -3,8 +3,8 @@ import { dateShift, type AgendaItem, type Task, type Disposition } from './secre
 import { formatDate, type Letter } from './demo'
 import { useState } from 'react'
 export const today = '2026-12-18'
-export function MiniCalendar({agenda,onSelect,selected,dateChanged}:{agenda:AgendaItem[];onSelect:(date:string)=>void;selected:string;dateChanged?:(date:string)=>void}){
- const [start,setStart]=useState('2026-12-14')
+export function MiniCalendar({agenda,onSelect,selected,dateChanged,initialDate='2026-12-14'}:{agenda:Pick<AgendaItem,'date'>[];onSelect:(date:string)=>void;selected:string;dateChanged?:(date:string)=>void;initialDate?:string}){
+ const [start,setStart]=useState(initialDate)
  const dates=Array.from({length:7},(_,i)=>dateShift(start,i))
  const move=(n:number)=>{let next=dateShift(start,n);setStart(next);onSelect(next);dateChanged?.(next)}
  return <div className="mini-calendar"><div className="calendar-title"><strong>{new Intl.DateTimeFormat('id-ID',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(start+'T12:00:00Z'))}</strong><div><button className="icon-btn" aria-label="Minggu sebelumnya" onClick={()=>move(-7)}><ArrowLeft size={15}/></button><button className="icon-btn" aria-label="Minggu berikutnya" onClick={()=>move(7)}><ArrowRight size={15}/></button></div></div><div className="calendar-week">{dates.map(date=><button key={date} className={selected===date?'chosen':''} onClick={()=>{onSelect(date);dateChanged?.(date)}} aria-label={formatDate(date)}><small>{new Intl.DateTimeFormat('id-ID',{weekday:'short',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'))}</small><b>{Number(date.slice(-2))}</b><i className={agenda.some(a=>a.date===date)?'has-event':''}/></button>)}</div></div>
