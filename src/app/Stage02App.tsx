@@ -1,6 +1,6 @@
 import {Component,lazy,Suspense,useEffect,useState,useRef,type FormEvent,type ReactNode} from 'react'
 import type {Session,SupabaseClient} from '@supabase/supabase-js'
-import {Bell,CalendarDays,ChartNoAxesCombined,ChevronDown,ClipboardList,Clock3,Database,FilePenLine,FileSignature,FileText,Files,Folder,FolderArchive,LayoutDashboard,ListChecks,LockKeyhole,LogIn,LogOut,Mail,Menu,Moon,NotebookPen,PanelLeftClose,PanelLeftOpen,PanelRightClose,PanelRightOpen,Plus,RefreshCw,ScanText,Search,Settings,ShieldCheck,Sun,UsersRound} from 'lucide-react'
+import {Bell,CalendarDays,ChartNoAxesCombined,ChevronDown,ClipboardList,Clock3,Database,FilePenLine,FileSignature,FileText,Files,Folder,FolderArchive,LayoutDashboard,LayoutGrid,ListChecks,LockKeyhole,LogIn,LogOut,Mail,Moon,NotebookPen,PanelLeftClose,PanelLeftOpen,PanelRightClose,PanelRightOpen,Plus,RefreshCw,ScanText,Search,Settings,ShieldCheck,Sun,UsersRound,X} from 'lucide-react'
 import {officeClient,officeEnvironment,getOfficeData,canReadRegisterHistory,type OfficeRelease,officeRoleLabels,officeStatusLabels,type OfficeProfile,type OfficeDocument,type OfficeType} from '../lib/officeBackend'
 
 import {Operations,MigrationSummary} from './Operations'
@@ -167,10 +167,9 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
  const pageTitle=page==='search'?'Hasil pencarian':navGroups.flatMap(group=>group.items).find(item=>item.id===page)?.label||titleFor(page)
 
  return <div className={['app','office-staging',leftHidden?'left-hidden':'',rightHidden?'right-hidden':'',drawerOpen?'drawer-open':'',dark?'dark':''].join(' ')}>
-  <aside id="navigation" className={'sidebar '+(menu?'show open':'')}>
+  <aside id="navigation" className="sidebar">
    <div className="brand-block"><img src="/brand/ziswaf-logo.png" alt="ZISWAF CTARSA"/>
     <div className="brand-text">Digital Office <span>2.0</span><small>Sekretariat ZISWAF</small></div>
-    <button className="icon-btn mobile-only" onClick={()=>setMenu(false)} aria-label="Tutup menu"><PanelLeftClose size={20}/></button>
    </div>
    <nav aria-label="Navigasi utama">{navGroups.map(group=><div key={group.label}><span className="nav-caption">{group.label}</span>
     {group.items.map(({id,label,icon:Icon})=><button key={id} className={'nav-item '+(page===id?'selected':'')} onClick={()=>navigate(id)}>
@@ -181,13 +180,11 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
     <small>{release.writes_enabled?role:'Mode baca saja'}</small>
    </div>
   </aside>
-  {menu&&<button className="mobile-scrim" aria-label="Tutup navigasi" onClick={()=>setMenu(false)}/>}
   <div className="workspace"><main className={'content '+(isHome?'home':'')}>
    <div className="inline-tools">
     <button className="icon-btn panel-toggle left-toggle" aria-controls="navigation" aria-expanded={!leftHidden} aria-label={leftHidden?'Tampilkan menu kiri':'Sembunyikan menu kiri'} onClick={()=>setLeftHidden(!leftHidden)}>
      {leftHidden?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}
     </button>
-    <button className="icon-btn mobile-only" aria-label="Buka menu" onClick={()=>setMenu(true)}><Menu/></button>
     <form className="global-search" onSubmit={event=>{event.preventDefault();navigate('search');setQuery(globalQuery)}}>
      <Search size={17}/><input aria-label="Cari semua surat" enterKeyHint="search" placeholder="Cari surat…" value={globalQuery} onChange={event=>setGlobalQuery(event.target.value)}/>
      <button type="submit" className="search-enter" aria-label="Cari">↵</button>
@@ -278,6 +275,45 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
     </>}
    </>}
   </main></div>
+  {menu&&<>
+   <button className="mobile-sheet-scrim" aria-label="Tutup menu" onClick={()=>setMenu(false)}/>
+   <section className="mobile-menu-sheet" role="dialog" aria-modal="true" aria-label="Semua menu">
+    <div className="mobile-sheet-handle" aria-hidden="true"/>
+    <header className="mobile-sheet-head">
+     <div><strong>Semua Menu</strong><small>{profile.display_name} · {role}</small></div>
+     <button type="button" className="icon-btn" aria-label="Tutup menu" onClick={()=>setMenu(false)}><X size={19}/></button>
+    </header>
+    <div className="mobile-sheet-body">
+     {navGroups.map(group=><div key={group.label} className="mobile-sheet-group">
+      <span className="nav-caption">{group.label}</span>
+      <div className="mobile-sheet-grid">
+       {group.items.map(({id,label,icon:Icon})=><button type="button" key={id} className={'mobile-sheet-item '+(page===id?'selected':'')} onClick={()=>navigate(id)}>
+        <Icon size={18}/><span>{label}</span>
+        {id==='inbox'&&pending.length+assigned.items.length>0&&<em className="mobile-badge">{pending.length+assigned.items.length}</em>}
+       </button>)}
+      </div>
+     </div>)}
+    </div>
+   </section>
+  </>}
+  <nav className="mobile-bottom-nav" aria-label="Navigasi bawah">
+   <button type="button" className={'bottom-nav-item '+(page==='dashboard'&&!menu?'active':'')} onClick={()=>navigate('dashboard')}>
+    <LayoutDashboard size={20}/><span>Beranda</span>
+   </button>
+   <button type="button" className={'bottom-nav-item '+(page==='inbox'&&!menu?'active':'')} onClick={()=>navigate('inbox')}>
+    <span className="bottom-nav-icon"><Mail size={20}/>{pending.length+assigned.items.length>0&&<em className="bottom-nav-badge">{pending.length+assigned.items.length>99?'99+':pending.length+assigned.items.length}</em>}</span>
+    <span>Kotak Masuk</span>
+   </button>
+   <button type="button" className={'bottom-nav-item '+(page==='disposition'&&!menu?'active':'')} onClick={()=>navigate('disposition')}>
+    <ClipboardList size={20}/><span>Disposisi</span>
+   </button>
+   <button type="button" className={'bottom-nav-item '+(page==='templates'&&!menu?'active':'')} onClick={()=>navigate('templates')}>
+    <FilePenLine size={20}/><span>Template</span>
+   </button>
+   <button type="button" className={'bottom-nav-item '+(menu||!['dashboard','inbox','disposition','templates'].includes(page)?'active':'')} aria-expanded={menu} onClick={()=>{setPopover(null);setMenu(open=>!open)}}>
+    <LayoutGrid size={20}/><span>Menu</span>
+   </button>
+  </nav>
   {(detail||creation)&&data&&<CorrespondenceDialog key={detail?.id||creation?.template?.id||creation?.category}
    client={client} profile={profile} writesEnabled={release.writes_enabled} production={!staging} row={detail}
    category={creation?.category||detail?.category_id||'incoming'} initialTemplate={creation?.template} categories={categories} types={data.types}
