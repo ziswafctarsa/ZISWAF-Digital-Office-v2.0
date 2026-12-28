@@ -32,11 +32,12 @@ export function LetterTemplatePicker({onSelect,availableIds}:{onSelect:(id:strin
  </section>
 }
 
-export function LetterComposer({draft,onChange,onSave,status,number}:{draft:LetterDraft;onChange:(draft:LetterDraft)=>void;onSave:(status:Status)=>void;status:Status;number:string}) {
+export function LetterComposer({draft,onChange,onSave,status,number,showFieldsInitially=false}:{draft:LetterDraft;onChange:(draft:LetterDraft)=>void;onSave:(status:Status)=>void;status:Status;number:string;showFieldsInitially?:boolean}) {
  const template=getLetterTemplate(draft.templateId)
  const fields=draft.fields
  const formatting=resolveFormatting(draft.formatting)
  const pages=useMemo(()=>previewLetter(draft,number),[draft,number])
+ const [showFields,setShowFields]=useState(showFieldsInitially)
  const [mode,setMode]=useState<'edit'|'preview'>('edit')
  const [exporting,setExporting]=useState<'docx'|'pdf'|null>(null)
  const [message,setMessage]=useState('')
@@ -76,7 +77,7 @@ export function LetterComposer({draft,onChange,onSave,status,number}:{draft:Lett
  return <div className="word-composer">
   <div className="word-command-bar"><div className="word-mode-switch"><button className={mode==='edit'?'primary':'secondary'} onClick={()=>setMode('edit')}>Edit kertas A4</button><button className={mode==='preview'?'primary':'secondary'} onClick={()=>setMode('preview')}>Pratinjau cetak ({pages.length})</button></div><div className="word-document-actions"><button className="secondary" onClick={()=>onSave('Draft')}>Simpan draf</button><button className="primary" disabled={exporting!==null} onClick={()=>void download('docx')}><Download size={16}/>{exporting==='docx'?'Menyiapkan...':'Unduh Word'}</button><button className="primary" disabled={exporting!==null} onClick={()=>void download('pdf')}><Download size={16}/>{exporting==='pdf'?'Menyiapkan...':'Unduh PDF'}</button><button className="secondary" onClick={()=>window.print()}><Printer size={16}/> Cetak</button></div></div>
   {message&&<p role="alert" className="paper-overflow">{message}</p>}
-  <details className="word-data-panel panel"><summary>Data surat, generator dan tanda tangan</summary><section className="editor-form">
+  <details className="word-data-panel panel" open={showFields} onToggle={event=>setShowFields(event.currentTarget.open)}><summary>Data surat, generator dan tanda tangan</summary><section className="editor-form">
    <div className="composer-heading"><div><h2>Susun {template.title}</h2><p>Isi informasi surat, lalu buat draf otomatis.</p></div><span className="composer-status">{status}</span></div>
    <label>Jenis surat<input value={template.title} readOnly/></label>
    <div className="composer-fields">
