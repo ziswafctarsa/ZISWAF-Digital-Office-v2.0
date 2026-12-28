@@ -51,6 +51,16 @@ export function canonicalDate(input:string){
  const date=new Date(value+'T00:00:00Z')
  return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value?value:''
 }
+export function historicalCalendarDate(input:string){
+ const value=input.trim()
+ const formatted=canonicalDate(value)
+ if(formatted)return formatted
+ if(!/^\d+(?:\.\d+)?$/.test(value))return ''
+ const days=Math.floor(Number(value))
+ // Historical registers use the 1900 spreadsheet date system and track current-era records.
+ if(days<36526||days>2958465)return ''
+ return new Date(Date.UTC(1899,11,30)+days*86400000).toISOString().slice(0,10)
+}
 export function driveFileId(input:string){
  if(!input)return ''
  try{const url=new URL(input);if(url.protocol!=='https:'||!['drive.google.com','docs.google.com'].includes(url.hostname))return ''

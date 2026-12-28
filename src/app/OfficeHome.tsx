@@ -67,10 +67,25 @@ export function OfficeHome({client,profile,documents,categories,pending,assignme
  client:SupabaseClient;profile:OfficeProfile;documents:OfficeDocument[];categories:OfficeCategory[];pending:OfficeDocument[];assignments:Assignment[]
  calendarReady:boolean;writesEnabled:boolean;refresh:number;onNavigate:Navigate;onOpen:OpenDocument;onClosePanel:()=>void;drawerOpen:boolean;staging:boolean
 }){
+ const [historyCounts,setHistoryCounts]=useState<Record<string,number|null>>({})
+ useEffect(()=>{
+  const controller=new AbortController()
+  const visible=categories.filter(item=>canReadRegisterHistory(profile.role_id,item.id))
+  setHistoryCounts({})
+  void Promise.all(visible.map(async item=>{
+   const {count,error}=await client.from('historical_archive').select('id',{head:true,count:'exact'})
+    .eq('category_id',item.id).abortSignal(controller.signal)
+   return [item.id,error?null:count] as const
+  })).then(counts=>{
+   if(!controller.signal.aborted)setHistoryCounts(Object.fromEntries(counts))
+  })
+  return()=>controller.abort()
+ },[client,categories,profile.role_id,refresh])
  const active=documents.filter(document=>document.status!=='archived')
  const recent=[...active].sort((a,b)=>b.document_date.localeCompare(a.document_date)).slice(0,5)
  const category=(id:string)=>categories.find(item=>item.id===id)?.label||id
  const accessible=categories.filter(item=>canReadRegisterHistory(profile.role_id,item.id))
+ const countFormat=new Intl.NumberFormat('id-ID')
  const attention=[...pending,...active.filter(document=>!pending.includes(document)&&assignments.some(item=>item.document_id===document.id))].slice(0,3)
  return <div className="dashboard-layout">
   <div className="dashboard-main">
@@ -87,12 +102,17 @@ export function OfficeHome({client,profile,documents,categories,pending,assignme
     <div className="section-heading"><h2>Register persuratan</h2><button className="text-btn" onClick={()=>onNavigate('search')}>Lihat semua <ChevronRight size={15}/></button></div>
     <div className="category-grid">{categories.map(item=>{
      const Icon=registerIcons[item.id as keyof typeof registerIcons]||FileText
-     return <button key={item.id} className="category-card" onClick={()=>onNavigate(item.id)}>
+     const current=active.filter(document=>document.category_id===item.id).length
+     const canReadHistory=canReadRegisterHistory(profile.role_id,item.id)
+     const archiveCount=canReadHistory?historyCounts[item.id]:0
+     const loading=archiveCount===undefined
+     return <button key={item.id} className="category-card" onClick={()=>onNavigate(item.id)} aria-busy={loading}>
       <span className={'category-icon '+(colors[item.id]||'blue')}><Icon size={24} strokeWidth={1.9}/></span>
-      <b>{active.filter(document=>document.category_id===item.id).length}</b>
-      <span>{item.label}</span><small>Dokumen aktif <ChevronRight size={12}/></small>
+      <b>{loading?'…':countFormat.format(current+(archiveCount??0))}</b>
+      <span>{item.label}</span><small>{archiveCount===null?'Dokumen aktif':'Dokumen'} <ChevronRight size={12}/></small>
      </button>
     })}</div>
+    {Object.values(historyCounts).includes(null)&&<p className="muted-small" role="status">Sebagian jumlah riwayat belum dapat dimuat.</p>}
    </section>
    <section className="panel priority-panel">
     <div className="panel-head"><div><h2>Perlu perhatian</h2><p>Surat yang menunggu tindak lanjut</p></div><button className="text-btn" onClick={()=>onNavigate('inbox')}>Lihat semua <ChevronRight size={15}/></button></div>

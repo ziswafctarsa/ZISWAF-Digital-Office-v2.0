@@ -1,7 +1,8 @@
 import {useEffect,useMemo,useState} from 'react'
 import type {SupabaseClient} from '@supabase/supabase-js'
 import {officeStatusLabels,type OfficeDocument,type OfficeRelease} from '../lib/officeBackend'
-import {FileText} from 'lucide-react'
+import {ExternalLink,FileText} from 'lucide-react'
+import {historicalCalendarDate} from '../lib/migration'
 
 type ArchiveRecord={id:string;source_key:string;source_name:string;source_row:number|null;record_kind:'document'|'file';category_id:string;original_number:string;original_type:string;mapped_type:string;subject:string;party:string;document_date:string|null;raw_date:string;flags:string[];raw?:Record<string,string>;attachments?:{id:string;url:string;name:string;verification:string;evidence:string}[]}
 type ArchiveInput=Omit<ArchiveRecord,'id'>
@@ -136,27 +137,90 @@ export function RegisterHistory({client,categoryId,registerLabel,query,refresh,c
     <button className="secondary" disabled={offset+pageSize>=rows.length} onClick={()=>setOffset(offset+pageSize)}>Berikutnya</button>
    </div>
   </>:null}
-  {selected&&<div className="overlay" onClick={()=>setSelected(null)}>
-   <section role="dialog" aria-modal="true" aria-label="Detail riwayat surat" className="modal wide" onClick={e=>e.stopPropagation()}>
-    <header className="modal-head"><div><h2>{selected.subject||'Riwayat surat'}</h2>
-     <p>{categoryId?registerLabel:categoryLabels?.[selected.category_id]||selected.category_id} · {selected.original_number||'Nomor belum tercatat'}</p>
-    </div><button className="secondary" onClick={()=>setSelected(null)}>Tutup</button></header>
-    <div className="detail-body stage03-dialog">
-     {selected.flags.length>0&&<p>{selected.flags.map(flag=>flag==='Inventaris file; belum dicocokkan dengan record spreadsheet'?'File dari folder Drive. Pasangan di register lama belum terverifikasi.':flag).join(' · ')}</p>}
-     <h3>File sumber</h3>
-     {selected.attachments?.length?selected.attachments.map((attachment,index)=>{
-      const href=safeLink(attachment.id)
-      return <p key={attachment.id+'-'+index}>
-       {href?<a href={href} target="_blank" rel="noopener noreferrer">{attachment.name||'Buka file Drive'}</a>:attachment.name}
-       {attachment.verification!=='verified'&&' · Akses file perlu diperiksa'}
-      </p>
-     }):<p>Tautan file belum tercatat.</p>}
-     <h3>Data sumber asli</h3>
-     <dl>{Object.entries(selected.raw||{}).filter(([,value])=>value).map(([key,value])=><div key={key}>
-      <dt>{fieldLabels[key]||key}</dt><dd style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{String(value)}</dd>
-     </div>)}</dl>
-    </div>
-   </section>
-  </div>}
+  {selected&&<HistoryDetails key={selected.id} record={selected}
+   register={categoryId?registerLabel:categoryLabels?.[selected.category_id]||selected.category_id}
+   onClose={()=>setSelected(null)}/>}
  </section>
+}
+
+const displayDate=new Intl.DateTimeFormat('id-ID',{dateStyle:'long',timeZone:'UTC'})
+const displayTimestamp=new Intl.DateTimeFormat('id-ID',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Jakarta'})
+const sourceLabels:Record<string,string>={
+ ...fieldLabels,id:'ID sumber',dari:'Pengirim',kepada:'Penerima',pihak:'Pihak',instansi:'Instansi',agenda:'Nomor agenda',
+ status:'Status pada register lama',createdAt:'Waktu pencatatan',jenis:'Jenis surat',jenisDokumen:'Jenis dokumen',
+ tujuan:'Tujuan',emailHp:'Kontak',catatan:'Catatan',disposisi:'Disposisi',isi:'Isi surat',penanda:'Penandatangan',
+ jabPenanda:'Jabatan penandatangan',kota:'Kota',di:'Lokasi',lampiran:'Lampiran',
+}
+
+function dateText(value:string|undefined){
+ const iso=historicalCalendarDate(value||'')
+ return iso?displayDate.format(new Date(iso+'T00:00:00Z')):value?'Tanggal perlu diperiksa':''
+}
+
+function timestampText(value:string|undefined){
+ if(!value)return ''
+ const date=new Date(value)
+ return Number.isNaN(date.getTime())?'Waktu perlu diperiksa':displayTimestamp.format(date)+' WIB'
+}
+
+function HistoryDetails({record,register,onClose}:{record:ArchiveRecord;register:string;onClose:()=>void}){
+ const raw=record.raw||{}
+ const origin=record.record_kind==='file'?'Inventaris Google Drive':'Register lama'
+ const status=(raw.status||'').trim()
+ const statusText=status?({proses:'Dalam proses',selesai:'Selesai',arsip:'Diarsipkan',draft:'Draf'}[status.toLowerCase()]||status):''
+ const info=[
+  ['Nomor surat',record.original_number||'Nomor belum tercatat'],
+  ['Nomor agenda',raw.agenda],
+  ['Pengirim',raw.dari],
+  ['Penerima',raw.kepada],
+  ['Pihak',raw.dari||raw.kepada?'':raw.pihak||record.party],
+  ['Jenis surat',record.mapped_type||record.original_type],
+  ['Tanggal surat',dateText(record.document_date||raw.tglSurat||raw.tanggal||record.raw_date)||'Tanggal belum tercatat'],
+  ['Tanggal diterima',dateText(raw.tglTerima)],
+  ['Status pada register lama',statusText],
+  ['Sumber',origin],
+  ['Folder asal',raw.folder],
+  ['Waktu pencatatan',timestampText(raw.createdAt)],
+  ['File terakhir diubah',timestampText(raw.modified_time)],
+ ].filter(([,value])=>value)
+ const flagText=record.flags.map(flag=>flag==='Inventaris file; belum dicocokkan dengan record spreadsheet'?'File dari folder Drive. Pasangan di register lama belum terverifikasi.':flag)
+
+ useEffect(()=>{
+  const overflow=document.body.style.overflow
+  document.body.style.overflow='hidden'
+  return()=>{document.body.style.overflow=overflow}
+ },[])
+
+ return <div className="overlay" onClick={onClose} onKeyDown={event=>{if(event.key==='Escape')onClose()}}>
+  <section role="dialog" aria-modal="true" aria-label="Detail riwayat surat" className="modal wide history-dialog" onClick={event=>event.stopPropagation()}>
+   <header className="modal-head">
+    <div><h2>{record.subject||'Riwayat surat'}</h2><p>{register} · {record.original_number||'Nomor belum tercatat'}</p></div>
+    <button autoFocus className="secondary" onClick={onClose}>Tutup</button>
+   </header>
+   <div className="detail-body history-dialog-body">
+    <section className="history-detail-section"><h3>Informasi surat</h3>
+     <dl className="detail-grid history-detail-grid">{info.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    </section>
+    <section className="history-detail-section"><h3>File sumber</h3>
+     {record.attachments?.length?record.attachments.map((attachment,index)=>{
+      const href=safeLink(attachment.id)
+      return <div className="history-file" key={attachment.id+'-'+index}><FileText size={18} aria-hidden="true"/>
+       <div>{href?<a href={href} target="_blank" rel="noopener noreferrer">{attachment.name||'Buka file Drive'}<ExternalLink size={14} aria-hidden="true"/></a>:<span>{attachment.name||'File sumber'}</span>}
+        {attachment.verification!=='verified'&&<p>Akses file perlu diperiksa.</p>}
+       </div>
+      </div>
+     }):<p>Tautan file belum tercatat.</p>}
+    </section>
+    {flagText.length>0&&<section className="history-detail-section"><h3>Catatan data migrasi</h3>
+     <ul className="history-flags">{flagText.map((flag,index)=><li key={index}>{flag}</li>)}</ul>
+    </section>}
+    {Object.values(raw).some(Boolean)&&<details className="history-original">
+     <summary>Data sumber asli</summary>
+     <dl className="detail-grid history-detail-grid">{Object.entries(raw).filter(([,value])=>value).map(([key,value])=><div key={key}>
+      <dt>{sourceLabels[key]||key}</dt><dd>{String(value)}</dd>
+     </div>)}</dl>
+    </details>}
+   </div>
+  </section>
+ </div>
 }
