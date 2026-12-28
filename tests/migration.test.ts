@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {canonicalDate,driveFileId,parseSheet,reconcile} from '../src/lib/migration.ts'
+import {canonicalDate,historicalCalendarDate,driveFileId,parseSheet,reconcile} from '../src/lib/migration.ts'
 
 const categories=[{id:'outgoing',label:'Surat Keluar',number_family:'03'},{id:'director',label:'Surat Direktur',number_family:'02'}]
 const types=[{category_id:'outgoing',code:'surat-dinas',label:'Surat Dinas',active:true},{category_id:'director',code:'sk-direktur',label:'SK Direktur',active:true}]
@@ -36,4 +36,15 @@ test('legacy PKS uses approved PPP mapping and preserves anomalous dates and sou
  const rows=reconcile([sheet],cats,typs,[]).rows
  assert.equal(rows[0].type,'ppp');assert.equal(rows[0].sourceType,'PKS');assert.equal(rows[0].row,3);assert.equal(rows[0].sourceId,'A');assert.equal(rows[0].outcome,'ready')
  assert.equal(rows[1].rawDate,'1905-12-22');assert.equal(rows[1].outcome,'exception')
+})
+
+test('historical dates display spreadsheet serials without changing canonical migration parsing',()=>{
+ assert.equal(historicalCalendarDate('46379.0'),'2026-12-23')
+ assert.equal(historicalCalendarDate('46379.5'),'2026-12-23')
+ assert.equal(historicalCalendarDate('23/12/2026'),'2026-12-23')
+ assert.equal(historicalCalendarDate('2026-12-23'),'2026-12-23')
+ assert.equal(historicalCalendarDate('2026-02-30'),'')
+ assert.equal(historicalCalendarDate('2026'),'')
+ assert.equal(historicalCalendarDate(''),'')
+ assert.equal(canonicalDate('46379.0'),'')
 })
