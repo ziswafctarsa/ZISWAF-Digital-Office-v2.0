@@ -1,10 +1,10 @@
 import {Component,lazy,Suspense,useEffect,useState,useRef,type FormEvent,type ReactNode} from 'react'
 import type {Session,SupabaseClient} from '@supabase/supabase-js'
-import {Bell,CalendarDays,ChartNoAxesCombined,ChevronDown,ClipboardList,Clock3,Database,FilePenLine,FileSignature,FileText,Files,Folder,FolderArchive,LayoutDashboard,LayoutGrid,ListChecks,LockKeyhole,LogIn,LogOut,Mail,Moon,NotebookPen,PanelLeftClose,PanelLeftOpen,PanelRightClose,PanelRightOpen,Plus,RefreshCw,ScanText,Search,Settings,ShieldCheck,Sun,UsersRound,X} from 'lucide-react'
+import {Bell,CalendarDays,ChartNoAxesCombined,ChevronDown,ClipboardList,Clock3,Database,FilePenLine,FileSignature,FileText,Files,Folder,FolderArchive,Inbox,LayoutDashboard,LayoutGrid,ListChecks,LockKeyhole,LogIn,LogOut,Moon,NotebookPen,PanelLeftClose,PanelLeftOpen,PanelRightClose,PanelRightOpen,Plus,RefreshCw,ScanText,Search,Settings,ShieldCheck,Sun,UsersRound,X} from 'lucide-react'
 import {officeClient,officeEnvironment,getOfficeData,canReadRegisterHistory,type OfficeRelease,officeRoleLabels,officeStatusLabels,type OfficeProfile,type OfficeDocument,type OfficeType} from '../lib/officeBackend'
 
 import {Operations,MigrationSummary} from './Operations'
-import {OfficeHome,OfficeQueue,DocumentBadge,registerIcons,useOfficeAssignments} from './OfficeHome'
+import {OfficeHome,DocumentBadge,registerIcons,useOfficeAssignments} from './OfficeHome'
 import {LetterTemplatePicker} from '../features/LetterComposer'
 import {Migration} from './Migration'
 import {HistoricalArchiveImport,RegisterHistory} from './HistoricalArchive'
@@ -100,7 +100,7 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
  const receiptsReady=release.zakat_receipt_ready===true&&admin
  const canOpenReceipt=receiptsReady||['administrator','secretariat'].includes(profile.role_id)
  const pending=documents.filter(document=>document.status==='pending')
- const assigned=useOfficeAssignments(client,profile.id,refresh,isHome||page==='inbox'||page==='disposition',page==='disposition')
+ const assigned=useOfficeAssignments(client,profile.id,refresh,isHome||page==='disposition',page==='disposition')
  const registry=categories.find(category=>category.id===page)
  const hasHistory=Boolean(registry&&canReadRegisterHistory(profile.role_id,page))||(page==='search'&&canReadHistory)
  const recordPage=Boolean(registry)||page==='search'||page==='archive'
@@ -131,7 +131,6 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
  const navGroups=[
   {label:'Utama',items:[
    {id:'dashboard',label:'Dashboard',icon:LayoutDashboard},
-   {id:'inbox',label:'Kotak Masuk',icon:Mail},
    ...categories.map(category=>({id:category.id,label:category.label,icon:registerIcons[category.id as keyof typeof registerIcons]||FileText})),
   ]},
   {label:'Sekretariat',items:[
@@ -171,7 +170,7 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
    </div>
    <nav aria-label="Navigasi utama">{navGroups.map(group=><div key={group.label}><span className="nav-caption">{group.label}</span>
     {group.items.map(({id,label,icon:Icon})=><button key={id} className={'nav-item '+(page===id?'selected':'')} onClick={()=>navigate(id)}>
-     <Icon/>{label}{id==='inbox'&&pending.length+assigned.items.length>0&&<span className="nav-counter">{pending.length+assigned.items.length}</span>}
+     <Icon/>{label}{id==='disposition'&&assigned.items.length>0&&<span className="nav-counter">{assigned.items.length}</span>}
     </button>)}
    </div>)}</nav>
    <div className="sidebar-bottom"><div className="demo-chip"><span/>ZISWAF Digital Office</div>
@@ -200,7 +199,7 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
     </button>}
    </div>
    <div className="account-tools">
-    <button className="icon-btn icon-notif" aria-label="Notifikasi" onClick={()=>navigate('inbox')}><Bell size={20}/>{pending.length+assigned.items.length>0&&<i/>}</button>
+    <button className="icon-btn icon-notif" aria-label="Notifikasi" onClick={()=>navigate('disposition')}><Bell size={20}/>{pending.length+assigned.items.length>0&&<i/>}</button>
     <button className="profile-button" aria-label="Profil pengguna" aria-expanded={popover==='profile'} onClick={()=>setPopover(popover==='profile'?null:'profile')}>
      <span className="avatar">{initials}</span><span className="profile-name"><b>{profile.display_name}</b><small>{role}</small></span><ChevronDown size={15}/>
     </button>
@@ -224,9 +223,6 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
    :<>
     {isHome&&<OfficeHome client={client} profile={profile} documents={documents} categories={categories} pending={pending} assignments={assigned.items}
      staging={staging} calendarReady={secretariatReady} writesEnabled={release.writes_enabled} refresh={refresh} onNavigate={navigate} onOpen={openDocument} drawerOpen={drawerOpen} onClosePanel={()=>setDrawerOpen(false)}/>}
-    {page==='inbox'&&<OfficeQueue pending={pending} assignments={assigned.items} documents={documents} categories={categories}
-     onOpen={openDocument} error={assigned.error} onlyDispositions={false}/>}
-    {page==='inbox'&&<section className="panel ops-panel"><h2>Surat Masuk</h2><div className="stage03-actions"><button className="secondary" onClick={()=>navigate('incoming')}>Buka register Surat Masuk</button></div></section>}
     {page==='disposition'&&<OfficeDispositionPage client={client} profile={profile} documents={documents} categories={categories}
      writesEnabled={release.writes_enabled} refresh={refresh} onOpen={openDocument} onChanged={reload} onCreateIncoming={()=>openCreate('incoming')}/>}
     {page==='templates'&&<OfficeTemplatePicker client={client} types={data.types} onSelect={template=>openCreate(template.category_id,template)}/>}
@@ -281,7 +277,7 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
       <div className="mobile-sheet-grid">
        {group.items.map(({id,label,icon:Icon})=><button type="button" key={id} className={'mobile-sheet-item '+(page===id?'selected':'')} onClick={()=>navigate(id)}>
         <Icon size={18}/><span>{label}</span>
-        {id==='inbox'&&pending.length+assigned.items.length>0&&<em className="mobile-badge">{pending.length+assigned.items.length}</em>}
+        {id==='disposition'&&assigned.items.length>0&&<em className="mobile-badge">{assigned.items.length}</em>}
        </button>)}
       </div>
      </div>)}
@@ -292,17 +288,17 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
    <button type="button" className={'bottom-nav-item '+(page==='dashboard'&&!menu?'active':'')} onClick={()=>navigate('dashboard')}>
     <LayoutDashboard size={20}/><span>Beranda</span>
    </button>
-   <button type="button" className={'bottom-nav-item '+(page==='inbox'&&!menu?'active':'')} onClick={()=>navigate('inbox')}>
-    <span className="bottom-nav-icon"><Mail size={20}/>{pending.length+assigned.items.length>0&&<em className="bottom-nav-badge">{pending.length+assigned.items.length>99?'99+':pending.length+assigned.items.length}</em>}</span>
-    <span>Kotak Masuk</span>
+   <button type="button" className={'bottom-nav-item '+(page==='incoming'&&!menu?'active':'')} onClick={()=>navigate('incoming')}>
+    <Inbox size={20}/><span>Surat Masuk</span>
    </button>
    <button type="button" className={'bottom-nav-item '+(page==='disposition'&&!menu?'active':'')} onClick={()=>navigate('disposition')}>
-    <ClipboardList size={20}/><span>Disposisi</span>
+    <span className="bottom-nav-icon"><ClipboardList size={20}/>{assigned.items.length>0&&<em className="bottom-nav-badge">{assigned.items.length>99?'99+':assigned.items.length}</em>}</span>
+    <span>Disposisi</span>
    </button>
    <button type="button" className={'bottom-nav-item '+(page==='templates'&&!menu?'active':'')} onClick={()=>navigate('templates')}>
     <FilePenLine size={20}/><span>Template</span>
    </button>
-   <button type="button" className={'bottom-nav-item '+(menu||!['dashboard','inbox','disposition','templates'].includes(page)?'active':'')} aria-expanded={menu} onClick={()=>{setPopover(null);setMenu(open=>!open)}}>
+   <button type="button" className={'bottom-nav-item '+(menu||!['dashboard','incoming','disposition','templates'].includes(page)?'active':'')} aria-expanded={menu} onClick={()=>{setPopover(null);setMenu(open=>!open)}}>
     <LayoutGrid size={20}/><span>Menu</span>
    </button>
   </nav>
