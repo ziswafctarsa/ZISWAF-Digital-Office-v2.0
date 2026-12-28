@@ -67,7 +67,6 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
  const [detail,setDetail]=useState<OfficeDocument|null>(null)
  const [creation,setCreation]=useState<{category:string;template?:OfficeTemplate}|null>(null)
  const [statusFilter,setStatusFilter]=useState('')
- const [viewHistory,setViewHistory]=useState(false)
  const [noticeDraft,setNoticeDraft]=useState<NoticeDraft|null>(null)
  const [menu,setMenu]=useState(false)
  const [leftHidden,setLeftHidden]=useState(false)
@@ -104,7 +103,6 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
  const assigned=useOfficeAssignments(client,profile.id,refresh,isHome||page==='inbox'||page==='disposition',page==='disposition')
  const registry=categories.find(category=>category.id===page)
  const hasHistory=Boolean(registry&&canReadRegisterHistory(profile.role_id,page))||(page==='search'&&canReadHistory)
- const historyVisible=hasHistory&&viewHistory
  const recordPage=Boolean(registry)||page==='search'||page==='archive'
  const role=officeRoleLabels[profile.role_id]
  const initials=profile.display_name.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase()||'ZS'
@@ -118,7 +116,7 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
  )
 
  const navigate=(next:string,showHistory=false)=>{
-  setPage(next);setViewHistory(showHistory);setQuery('');setStatusFilter('');setMenu(false);setDrawerOpen(false)
+  setPage(next);setQuery('');setStatusFilter(showHistory?'history':'');setMenu(false);setDrawerOpen(false)
   setPopover(null);setDetail(null);setCreation(null)
  }
  const openDocument=(row:OfficeDocument)=>{setDrawerOpen(false);setDetail(row)}
@@ -251,28 +249,22 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
      </div>
     </section>}
     {page==='archive'&&canReadHistory&&<MigrationSummary client={client} refresh={refresh} categories={categories.filter(category=>canReadRegisterHistory(profile.role_id,category.id))} onOpen={id=>navigate(id,true)}/>}
-    {recordPage&&<>
-     <section className="panel register-panel">
-      {hasHistory&&<div className="filters" role="group" aria-label="Tampilan register"><button type="button" className={historyVisible?'secondary':'primary'} aria-pressed={!historyVisible} onClick={()=>setViewHistory(false)}>Dokumen</button>
-       <button type="button" className={historyVisible?'primary':'secondary'} aria-pressed={historyVisible} onClick={()=>setViewHistory(true)}>Riwayat</button>
-      </div>}
-      <div className="filters"><div className="filter-search"><Search size={17}/><input placeholder={historyVisible?'Cari nomor, perihal, pihak atau file…':'Cari nomor, perihal, pihak…'} value={query} onChange={event=>setQuery(event.target.value)} aria-label={historyVisible?'Cari riwayat':'Cari dokumen'}/></div>
-       {!historyVisible&&page!=='archive'&&<select aria-label="Status dokumen" value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}>
-        <option value="">Semua dokumen</option>{hasHistory&&<option value="history">Riwayat migrasi</option>}{Object.entries(officeStatusLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
-       </select>}
-      </div>
-      {!historyVisible&&(hasHistory?<RegisterHistory key={page} client={client} categoryId={registry?.id} registerLabel={registry?.label||'persuratan'} categoryLabels={categoryLabels} query={query} refresh={refresh} current={{documents:filtered,status:statusFilter,typeFor,open:openDocument}}/>:<div className="table-scroll">
-       <table><thead><tr><th>Nomor dan perihal</th><th>Pengirim / penerima</th><th>Jenis</th><th>Tanggal</th><th>Status</th></tr></thead>
-        <tbody>{filtered.map(row=><tr key={row.id}><td><button className="letter-cell" onClick={()=>openDocument(row)}>
-         <span className="file-icon blue"><FileText size={17}/></span><span><strong>{row.subject}</strong><small>{row.number||'Draf'}</small></span>
-        </button></td><td data-label="Pengirim / penerima">{row.party}</td><td data-label="Jenis">{typeFor(row)}</td>
-        <td data-label="Tanggal">{row.document_date}</td><td data-label="Status"><DocumentBadge status={row.status}/></td></tr>)}</tbody>
-       </table>
-       {!filtered.length&&<div className="empty"><FileText size={30}/><p>{page==='archive'?'Belum ada dokumen operasional yang diarsipkan.':'Tidak ada dokumen yang cocok.'}</p></div>}
-      </div>)}
-     </section>
-     {historyVisible&&<RegisterHistory key={page} client={client} categoryId={registry?.id} registerLabel={registry?.label||'persuratan'} categoryLabels={categoryLabels} query={query} refresh={refresh}/>}
-    </>}
+    {recordPage&&<section className="panel register-panel">
+     <div className="filters"><div className="filter-search"><Search size={17}/><input placeholder={hasHistory?'Cari nomor, perihal, pihak atau file…':'Cari nomor, perihal, pihak…'} value={query} onChange={event=>setQuery(event.target.value)} aria-label="Cari dokumen"/></div>
+      {page!=='archive'&&<select aria-label="Status dokumen" value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}>
+       <option value="">Semua dokumen</option>{hasHistory&&<option value="history">Riwayat migrasi</option>}{Object.entries(officeStatusLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+      </select>}
+     </div>
+     {hasHistory?<RegisterHistory key={page} client={client} categoryId={registry?.id} registerLabel={registry?.label||'persuratan'} categoryLabels={categoryLabels} query={query} refresh={refresh} current={{documents:filtered,status:statusFilter,typeFor,open:openDocument}}/>:<div className="table-scroll">
+      <table><thead><tr><th>Nomor dan perihal</th><th>Pengirim / penerima</th><th>Jenis</th><th>Tanggal</th><th>Status</th></tr></thead>
+       <tbody>{filtered.map(row=><tr key={row.id}><td><button className="letter-cell" onClick={()=>openDocument(row)}>
+        <span className="file-icon blue"><FileText size={17}/></span><span><strong>{row.subject}</strong><small>{row.number||'Draf'}</small></span>
+       </button></td><td data-label="Pengirim / penerima">{row.party}</td><td data-label="Jenis">{typeFor(row)}</td>
+       <td data-label="Tanggal">{row.document_date}</td><td data-label="Status"><DocumentBadge status={row.status}/></td></tr>)}</tbody>
+      </table>
+      {!filtered.length&&<div className="empty"><FileText size={30}/><p>{page==='archive'?'Belum ada dokumen operasional yang diarsipkan.':'Tidak ada dokumen yang cocok.'}</p></div>}
+     </div>}
+    </section>}
    </>}
   </main></div>
   {menu&&<>
