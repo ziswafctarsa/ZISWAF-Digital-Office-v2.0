@@ -20,6 +20,7 @@ import {MonitoringWorkspace} from './MonitoringWorkspace'
 import {TteDemo} from './TteDemo'
 import {Stage09Messages,type NoticeDraft} from './Stage09Messages'
 import {CorrespondenceDialog,type OfficeTemplate} from './CorrespondenceDialog'
+import {DashboardSkeleton,ListSkeleton} from '../components/PageSkeleton'
 import {driveRequest,type DriveStatus} from '../lib/driveClient'
 const setupFromInvite=typeof window!=='undefined'&&/[#&?]type=(invite|recovery)(&|$)/.test(window.location.href)
 const DocumentOcr=lazy(()=>import('../features/DocumentOcr').then(module=>({default:module.DocumentOcr})))
@@ -164,6 +165,7 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
  const pageTitle=page==='search'?'Hasil pencarian':navGroups.flatMap(group=>group.items).find(item=>item.id===page)?.label||titleFor(page)
 
  return <div className={['app','office-staging',leftHidden?'left-hidden':'',rightHidden?'right-hidden':'',drawerOpen?'drawer-open':'',dark?'dark':''].join(' ')}>
+  <div key={page+':'+refresh} className="page-progress-bar" aria-hidden="true"/>
   <aside id="navigation" className="sidebar">
    <div className="brand-block"><img src="/brand/ziswaf-logo.png" alt="ZISWAF CTARSA"/>
     <div className="brand-text">Digital Office <span>2.0</span><small>Sekretariat ZISWAF</small></div>
@@ -217,9 +219,10 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
    {!isHome&&!release.writes_enabled&&<div className="demo-banner"><ShieldCheck size={18}/>
     <div>Mode baca saja <span>Perubahan data sedang dinonaktifkan sementara.</span></div>
    </div>}
-   {page==='pdf'?<DocumentToolBoundary name="Sat-set PDF"><Suspense fallback={<section className="panel empty">Memuat alat PDF…</section>}><SatSetPdf/></Suspense></DocumentToolBoundary>
+   <div key={page} className="page-transition">
+   {page==='pdf'?<DocumentToolBoundary name="Sat-set PDF"><Suspense fallback={<ListSkeleton rows={4}/>}><SatSetPdf/></Suspense></DocumentToolBoundary>
    :error?<section className="panel empty"><p role="alert">{error}</p><button className="primary" onClick={reload}>Coba lagi</button></section>
-   :!data?<section className="panel empty" role="status">Memuat data…</section>
+   :!data?(isHome?<DashboardSkeleton/>:<ListSkeleton rows={6}/>)
    :<>
     {isHome&&<OfficeHome client={client} profile={profile} documents={documents} categories={categories} pending={pending} assignments={assigned.items}
      staging={staging} calendarReady={secretariatReady} writesEnabled={release.writes_enabled} refresh={refresh} onNavigate={navigate} onOpen={openDocument} drawerOpen={drawerOpen} onClosePanel={()=>setDrawerOpen(false)}/>}
@@ -232,7 +235,7 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
     {(page==='agenda'||page==='meetings')&&secretariatReady&&<AgendaWorkspace key={page} client={client} profile={profile} writesEnabled={release.writes_enabled} refresh={refresh}/>}
     {page==='contacts'&&secretariatReady&&<ContactWorkspace client={client} profile={profile} writesEnabled={release.writes_enabled} refresh={refresh}/>}
     {page==='monitoring'&&secretariatReady&&<MonitoringWorkspace client={client} profile={profile} documents={documents} writesEnabled={release.writes_enabled} refresh={refresh} onOpen={openDocument}/>}
-    {page==='ocr'&&staging&&<DocumentToolBoundary name="OCR Dokumen"><Suspense fallback={<p role="status">Memuat OCR…</p>}><DocumentOcr/></Suspense></DocumentToolBoundary>}
+    {page==='ocr'&&staging&&<DocumentToolBoundary name="OCR Dokumen"><Suspense fallback={<ListSkeleton rows={4}/>}><DocumentOcr/></Suspense></DocumentToolBoundary>}
     {page==='tte'&&staging&&<TteDemo client={client} profile={profile} documents={documents} writesEnabled={release.writes_enabled} refresh={refresh} onOpen={openDocument} onNotify={draft=>{setNoticeDraft(draft);navigate('messages')}}/>}
     {page==='messages'&&staging&&<Stage09Messages client={client} profile={profile} writesEnabled={release.writes_enabled} refresh={refresh} initial={noticeDraft}/>}
     {page==='drive'&&admin&&<DriveSettings key={refresh} client={client}/>}
@@ -262,6 +265,7 @@ function OfficeWorkspace({client,profile,release,onLogout,onChangePassword}:{cli
      </div>}
     </section>}
    </>}
+   </div>
   </main></div>
   {menu&&<>
    <button className="mobile-sheet-scrim" aria-label="Tutup menu" onClick={()=>setMenu(false)}/>
@@ -319,7 +323,7 @@ function OfficeTemplatePicker({client,types,onSelect}:{client:SupabaseClient;typ
   })
   return()=>controller.abort()
  },[client])
- if(available===null)return <p role="status">Memuat jenis surat…</p>
+ if(available===null)return <ListSkeleton rows={4}/>
  const byId=new Map<string,OfficeTemplate>(available.map(template=>[template.id,template]))
  for(const item of letterTemplates){
   if(byId.has(item.id))continue
@@ -349,12 +353,12 @@ export function Stage02App(){
  useEffect(()=>{setRelease(null);setReleaseError('');if(!client||!profile)return;let active=true;void client.rpc('office_release_status').then(r=>{if(!active)return;if(r.error||!r.data||r.data.environment!==officeEnvironment){setReleaseError('Konfigurasi lingkungan database belum cocok. Hubungi administrator.');return}setRelease(r.data as OfficeRelease)});return()=>{active=false}},[client,profile?.id])
  const logout=()=>{if(client)void client.auth.signOut().then(({error})=>{if(error)setError('Keluar gagal. Coba kembali.')})}
  if(!client)return <AuthCard><h1>Staging belum terkonfigurasi</h1><p>URL proyek dan publishable key Supabase diperlukan. Hubungi administrator.</p></AuthCard>
- if(!ready)return <AuthCard><p role="status">Memeriksa sesi…</p></AuthCard>
+ if(!ready)return <AuthCard><div className="auth-loading" role="status"><div className="auth-loading-bar"/><p>Memeriksa sesi…</p></div></AuthCard>
  if(recovery&&session)return <RecoverPassword client={client} onDone={()=>setRecovery(false)}/>
  if(!session)return <Login client={client}/>
- if(!profileReady)return <AuthCard><p role="status">Memverifikasi hak akses…</p><button className="text-btn" onClick={logout}>Keluar</button></AuthCard>
+ if(!profileReady)return <AuthCard><div className="auth-loading" role="status"><div className="auth-loading-bar"/><p>Memverifikasi hak akses…</p></div><button className="text-btn" onClick={logout}>Keluar</button></AuthCard>
  if(!profile||profile.id!==session.user.id||error)return <AuthCard><h1>Akses belum tersedia</h1><p role="alert">{error||'Akun belum memiliki profil aktif. Hubungi administrator ZISWAF.'}</p><button className="secondary" onClick={logout}>Keluar</button></AuthCard>
  if(releaseError)return <AuthCard><p role="alert">{releaseError}</p><button className="secondary" onClick={logout}>Keluar</button></AuthCard>
- if(!release)return <AuthCard><p role="status">Memverifikasi lingkungan…</p></AuthCard>
+ if(!release)return <AuthCard><div className="auth-loading" role="status"><div className="auth-loading-bar"/><p>Menyiapkan ruang kerja…</p></div></AuthCard>
  return <OfficeWorkspace key={profile.id} release={release} client={client} profile={profile} onLogout={logout} onChangePassword={()=>setRecovery(true)}/>
 }
