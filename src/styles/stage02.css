@@ -142,10 +142,53 @@
 .stage03-modal .stage03-dialog{flex:1;min-height:0;overflow-y:auto;max-height:none;overscroll-behavior:contain}
 
 /* Tanda terima surat & unggah lampiran di form buat dokumen */
-.received-box{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:12px 14px;margin:10px 0}
+.received-box{border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:14px 16px;margin:12px 0}
+.received-fields{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
 .received-badge{display:inline-flex;align-items:center;gap:6px;color:var(--green);font-weight:650}
 .form-upload-section{display:grid;gap:8px;margin:12px 0}
 .queued-files{display:grid;gap:6px}
+
+/* Standarisasi seluruh checkbox agar selalu sejajar horizontal, rapi, dan mudah diklik */
+label:has(> input[type="checkbox"]),
+.stage03-dialog label.office-planning-checkbox,
+.office-planning-checkbox,
+.disposition-priority label,
+.migration-checklist label{
+ display:inline-flex;
+ flex-direction:row;
+ align-items:center;
+ justify-content:flex-start;
+ gap:10px;
+ width:auto;
+ margin:0;
+ cursor:pointer;
+ user-select:none;
+ font-weight:600;
+ font-size:13px;
+ line-height:1.4;
+ color:var(--text);
+}
+label:has(> input[type="checkbox"])>input[type="checkbox"],
+.stage03-dialog input[type="checkbox"],
+.office-planning-checkbox input[type="checkbox"],
+.disposition-priority input[type="checkbox"],
+.migration-checklist input[type="checkbox"]{
+ width:18px;
+ height:18px;
+ min-width:18px;
+ flex:0 0 18px;
+ margin:0;
+ padding:0;
+ accent-color:var(--primary);
+ cursor:pointer;
+}
+.office-planning-checkbox{padding:6px 0}
+.received-box .office-planning-checkbox{display:flex;width:100%;padding:2px 0}
+.disposition-priority{display:flex;flex-wrap:wrap;gap:10px 18px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--soft)}
+.disposition-priority legend{font-size:12px;font-weight:700;color:var(--muted);padding:0 6px}
+.migration-checklist{display:grid;gap:8px}
+.migration-checklist label{display:flex;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--soft);font-weight:550}
+.migration-checklist label:hover{border-color:var(--blue);background:var(--hover)}
 
 /* Responsif menyeluruh untuk layar HP */
 @media(max-width:960px){
