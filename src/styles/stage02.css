@@ -688,3 +688,56 @@ label.secondary,
 .office-staging .global-search input{font-size:12.5px}
 .office-staging .recent table{font-size:12.5px}
 .office-staging .filters{justify-content:flex-start;gap:12px}
+
+/* Optimasi Template Surat & Ribbon Editor A4 agar penuh, ringkas, dan bebas ruang kosong */
+.template-toolbar{display:grid;gap:12px}
+.template-pills{display:flex;flex-wrap:wrap;gap:8px}
+.template-pills button{min-height:34px;padding:6px 12px;font-size:12px}
+.template-quick-row{display:flex;flex-wrap:wrap;gap:8px}
+.template-quick-chip{min-height:36px;padding:7px 12px;font-size:12.5px}
+.letter-template-group .template-card{padding:16px;gap:8px}
+.letter-template-group .template-card strong{font-size:14.5px}
+.letter-template-group .template-card small{font-size:12px}
+
+.composer-top-strip{display:flex;align-items:center;justify-content:flex-start;margin-bottom:2px}
+.stage03-dialog .word-ribbon{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:flex-end;
+ justify-content:space-between;
+ gap:8px 10px;
+ padding:8px 12px;
+}
+.stage03-dialog .word-ribbon label,
+.stage03-dialog .word-editor-navigation label{
+ margin:0;
+ display:flex;
+ flex-direction:column;
+ gap:3px;
+ font-size:10.5px;
+ font-weight:650;
+ color:var(--muted);
+ width:auto;
+}
+.stage03-dialog .word-ribbon select{
+ width:auto;
+ min-width:0;
+ min-height:30px;
+ padding:4px 7px;
+ font-size:12px;
+}
+.stage03-dialog .word-ribbon-group{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:flex-end;
+ gap:5px;
+ padding:2px 10px 2px 0;
+ border-right:1px solid var(--line);
+}
+.stage03-dialog .word-ribbon-group:last-child{border-right:0;padding-right:0}
+.stage03-dialog .word-ribbon-zoom{margin-left:auto}
+.stage03-dialog .word-editor-navigation{padding:6px 12px;font-size:11.5px}
+@media(max-width:700px){
+ .stage03-dialog .word-ribbon-zoom{margin-left:0}
+ .stage03-dialog .word-ribbon-group{border-right:0;padding-right:0}
+}

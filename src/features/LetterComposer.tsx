@@ -8,27 +8,50 @@ import { createLetterDocx, createLetterPdf, documentFilename, downloadBlob, prev
 import { generateLetterBody, createTemplateRichBody, getLetterTemplate, letterTemplates, type LetterDraft, type LetterFields } from './letterTemplates'
 
 const groups = [
- {category:'outgoing',label:'Surat Keluar'},
- {category:'director',label:'Surat Direktur'},
- {category:'contract',label:'Surat Kontraktual'},
- {category:'proposal',label:'Proposal Bantuan'}
+ {category:'outgoing',label:'Surat Keluar',color:'teal'},
+ {category:'director',label:'Surat Direktur',color:'indigo'},
+ {category:'contract',label:'Surat Kontraktual',color:'amber'},
+ {category:'proposal',label:'Proposal Bantuan',color:'green'}
 ] as const
+const frequentIds=['undangan','tugas','memo','sk-direktur','ppp','spk']
 
 export function LetterTemplatePicker({onSelect,availableIds}:{onSelect:(id:string)=>void;availableIds?:ReadonlySet<string>}) {
  const [query,setQuery]=useState('')
+ const [activeCategory,setActiveCategory]=useState<string>('all')
+ const allAvailable=useMemo(()=>letterTemplates.filter(item=>!availableIds||availableIds.has(item.id)),[availableIds])
+ const needle=query.trim().toLowerCase()
+ const matches=(item:typeof letterTemplates[number])=>(!needle||item.title.toLowerCase().includes(needle)||item.activityLabel.toLowerCase().includes(needle))
+ const frequent=allAvailable.filter(item=>frequentIds.includes(item.id)&&matches(item))
+ const visibleGroups=groups.filter(g=>activeCategory==='all'||activeCategory===g.category)
+ const hasAny=visibleGroups.some(g=>allAvailable.some(item=>item.category===g.category&&matches(item)))
+
  return <section className="letter-template-picker">
-  <label className="template-search">Cari jenis surat<input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Contoh: Surat Tugas, PPP, memo" /></label>
-  {groups.map(group=>{
-   const items=letterTemplates.filter(item=>item.category===group.category&&(!availableIds||availableIds.has(item.id))&&item.title.toLowerCase().includes(query.trim().toLowerCase()))
+  <div className="template-toolbar">
+   <label className="template-search">Cari jenis surat<input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Contoh: Surat Tugas, PPP, Undangan, Memo…" /></label>
+   <div className="template-pills" role="tablist" aria-label="Filter kategori template">
+    <button type="button" role="tab" aria-selected={activeCategory==='all'} className={activeCategory==='all'?'primary':'secondary'} onClick={()=>setActiveCategory('all')}>Semua ({allAvailable.length})</button>
+    {groups.map(group=>{
+     const count=allAvailable.filter(item=>item.category===group.category).length
+     if(!count)return null
+     return <button type="button" role="tab" aria-selected={activeCategory===group.category} key={group.category} className={activeCategory===group.category?'primary':'secondary'} onClick={()=>setActiveCategory(group.category)}>{group.label} ({count})</button>
+    })}
+   </div>
+  </div>
+  {activeCategory==='all'&&!needle&&frequent.length>0&&<section className="letter-template-group">
+   <h2>Sering dipakai</h2>
+   <div className="template-quick-row">{frequent.map(item=><button type="button" key={item.id} className="secondary template-quick-chip" onClick={()=>onSelect(item.id)}><FileText size={15}/> {item.title}</button>)}</div>
+  </section>}
+  {visibleGroups.map(group=>{
+   const items=allAvailable.filter(item=>item.category===group.category&&matches(item))
    if(!items.length)return null
    return <section key={group.category} className="letter-template-group">
     <h2>{group.label}</h2>
-    <div className="template-grid">{items.map(item=><button className="template-card panel" key={item.id} onClick={()=>onSelect(item.id)}>
-     <span className="template-icon"><FileText size={24}/></span><strong>{item.title}</strong><small>Format A4 · Kop ZISWAF</small><span>Gunakan template <ArrowRight size={15}/></span>
+    <div className="template-grid">{items.map(item=><button type="button" className="template-card panel" key={item.id} onClick={()=>onSelect(item.id)}>
+     <span className={'template-icon '+group.color}><FileText size={20}/></span><strong>{item.title}</strong><small>{item.activityLabel}</small><span>Gunakan <ArrowRight size={14}/></span>
     </button>)}</div>
    </section>
   })}
-  {!letterTemplates.some(item=>item.title.toLowerCase().includes(query.trim().toLowerCase()))&&<p className="empty">Jenis surat tidak ditemukan.</p>}
+  {!hasAny&&<p className="empty">Jenis surat tidak ditemukan.</p>}
  </section>
 }
 

@@ -168,7 +168,7 @@ export function CorrespondenceDialog({writesEnabled=true,client,profile,row,cate
     {error&&<p role="alert" className="office-auth-message">{error}</p>}
     {uploadNotice&&<div className="drive-notice" role="status"><p>{uploadNotice}</p><progress value={uploadProgress} max={1} style={{width:'100%'}}/></div>}
     {composer&&draft.draft_content?<>
-     <button className="secondary" onClick={()=>setComposer(false)}>Kembali ke data surat</button>
+     <div className="composer-top-strip"><button type="button" className="secondary" onClick={()=>setComposer(false)}>Ubah register &amp; lampiran</button></div>
      <LetterComposer showFieldsInitially={Boolean(initialTemplate&&!doc)} draft={draft.draft_content as LetterDraft} onChange={letter=>setDraft(old=>({...old,draft_content:letter,subject:letter.fields.subject,party:letter.fields.recipient,document_date:letter.fields.documentDate,expires_on:letter.fields.expires}))} onSave={status=>{if(!busy)void save(undefined,status==='Menunggu persetujuan')}} status="Draft" number={doc?.number||'[Belum diterbitkan]'}/>
     </>:editing?<form onSubmit={save}>
      <div className="stage03-fields">
