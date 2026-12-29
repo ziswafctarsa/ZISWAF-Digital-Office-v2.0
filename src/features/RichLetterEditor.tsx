@@ -80,7 +80,7 @@ function reconcileColon(editor:Editor){
  editor.commands.focus()
 }
 
-function Toolbar({editor,draft}:{editor:Editor;draft:LetterDraft}){
+function Toolbar({editor,draft,zoom,onZoomChange}:{editor:Editor;draft:LetterDraft;zoom:string;onZoomChange:(value:string)=>void}){
  const base=resolveFormatting(draft.formatting)
  const state=useEditorState({editor,selector:({editor:instance})=>({
   style:instance.getAttributes('textStyle'),para:instance.getAttributes('paragraph'),
@@ -117,8 +117,11 @@ function Toolbar({editor,draft}:{editor:Editor;draft:LetterDraft}){
    <label>Baris pertama (cm)<select aria-label="Indentasi baris pertama" value={state.para.firstLineCm??0} onChange={e=>para('firstLineCm',Number(e.target.value))}>{[-1,-.5,0,.5,1,1.5,2,2.5].map(size=><option key={size}>{size}</option>)}</select></label>
    <label>Indent kanan (cm)<select aria-label="Indentasi kanan" value={state.para.indentRightCm??0} onChange={e=>para('indentRightCm',Number(e.target.value))}>{[0,.5,1,1.5,2,2.5,3,4].map(size=><option key={size}>{size}</option>)}</select></label>
    <label>Tab stop (cm)<select aria-label="Posisi tab (cm)" value={state.para.tabStopCm??base.tabStopCm} onChange={e=>para('tabStopCm',Number(e.target.value))}>{[2,2.5,3,3.5,4,4.5,5,5.5,6,7,8].map(size=><option key={size}>{size}</option>)}</select></label>
-   <button className="secondary tab-tool" onMouseDown={e=>e.preventDefault()} onClick={()=>{editor.commands.focus();editor.view.dispatch(editor.state.tr.insertText('\t'))}}>Tab ↹</button>
-   <button className="secondary tab-tool" onMouseDown={e=>e.preventDefault()} onClick={()=>reconcileColon(editor)}>Ratakan :</button>
+   <button type="button" className="secondary tab-tool" onMouseDown={e=>e.preventDefault()} onClick={()=>{editor.commands.focus();editor.view.dispatch(editor.state.tr.insertText('\t'))}}>Tab ↹</button>
+   <button type="button" className="secondary tab-tool" onMouseDown={e=>e.preventDefault()} onClick={()=>reconcileColon(editor)}>Ratakan :</button>
+  </div>
+  <div className="word-ribbon-group word-ribbon-zoom">
+   <label>Zoom<select aria-label="Zoom kertas" value={zoom} onChange={e=>onZoomChange(e.target.value)}><option value="fit">Sesuaikan</option>{[50,75,100,125,150].map(value=><option key={value} value={value}>{value}%</option>)}</select></label>
   </div>
  </div>
 }
@@ -269,8 +272,8 @@ export function RichLetterEditor({draft,number,onChange}:{draft:LetterDraft;numb
  }
  const renderParagraph=(p:ReturnType<typeof letterHeader>[number],i:number)=><p key={i} className="word-template-paragraph" style={{textAlign:p.alignment,fontWeight:p.bold?'bold':'normal',marginBottom:p.gapAfter+'pt',tabSize:p.format?.tabStopCm? p.format.tabStopCm+'cm':undefined,marginLeft:p.format?.indentLeftCm? p.format.indentLeftCm+'cm':undefined}}>{p.runs?p.runs.map((run,index)=><span key={index} style={{fontWeight:run.bold?'bold':undefined,fontStyle:run.italic?'italic':undefined,textDecoration:run.underline?'underline':undefined}}>{run.text.replaceAll('\t:\t','\t: ')}</span>):p.text.replaceAll('\t:\t','\t: ')}</p>
  return <div className="word-editor-wrap">
-  {activeEditor&&<Toolbar editor={activeEditor} draft={draft}/>}
-  <div className="word-editor-navigation"><span>Blok teks untuk mengubah font dan ukuran. Tab dan indentasi berlaku pada paragraf aktif.</span><label>Zoom<select aria-label="Zoom kertas" value={zoom} onChange={e=>setZoom(e.target.value)}><option value="fit">Sesuaikan layar</option>{[50,75,100,125,150].map(value=><option key={value} value={value}>{value}%</option>)}</select></label></div>
+  {activeEditor&&<Toolbar editor={activeEditor} draft={draft} zoom={zoom} onZoomChange={setZoom}/>}
+  <div className="word-editor-navigation"><span>Blok teks untuk mengubah font dan ukuran. Tab dan indentasi berlaku pada paragraf aktif.</span></div>
   <div className="word-paper-scroll" ref={scrollRef}>
    <article className="word-paper" aria-label="Kertas A4 yang dapat diedit" style={{zoom:scale,fontFamily:base.font,fontSize:base.fontSize+'pt',lineHeight:base.lineSpacing}}>
     <div className="word-paper-top"/><div className="word-paper-bottom"/>
