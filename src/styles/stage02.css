@@ -668,3 +668,23 @@ label.secondary,
  .skeleton-grid-5{grid-template-columns:repeat(2,minmax(0,1fr))}
  .skeleton-banner{height:135px}
 }
+
+/* Audit polish: kontras mode gelap, form planning, filter, dan keterbacaan font */
+.app.dark .ops-notice,
+.app.dark .drive-archived,
+.app.dark .satset-picker{background:var(--soft);color:var(--text)}
+.app.dark .drive-notice{background:var(--hover);color:var(--text)}
+.app.dark .satset-option.active{background:var(--hover);border-color:var(--primary)}
+
+.office-planning-form label{display:grid;gap:6px;margin:10px 0;font-weight:600;font-size:13px}
+.office-planning-form :is(input,select,textarea){width:100%;min-width:0}
+.office-planning>.stage03-actions>label{flex:1 1 180px;min-width:0}
+.office-planning>.stage03-actions>label :is(input,select){width:100%;min-width:0}
+
+.office-staging .nav-caption{font-size:10px}
+.office-staging .letter-cell strong{font-size:12.5px}
+.office-staging .letter-cell small{font-size:11px}
+.office-staging .badge{font-size:10.5px}
+.office-staging .global-search input{font-size:12.5px}
+.office-staging .recent table{font-size:12.5px}
+.office-staging .filters{justify-content:flex-start;gap:12px}
