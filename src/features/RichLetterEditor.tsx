@@ -90,38 +90,44 @@ function Toolbar({editor,draft,zoom,onZoomChange}:{editor:Editor;draft:LetterDra
  const para=(key:keyof ParagraphFormat,value:number)=>editor.chain().focus().updateAttributes('paragraph',{[key]:value}).run()
  const selectionButton=(label:string,active:boolean,action:()=>unknown,icon:React.ReactNode)=><button type="button" className="icon-btn" aria-label={label} title={label} aria-pressed={active} onMouseDown={e=>e.preventDefault()} onClick={action}>{icon}</button>
  return <div className="word-ribbon" aria-label="Toolbar format surat">
-  <div className="word-ribbon-group">
-   <button className="icon-btn" aria-label="Urungkan" title="Urungkan" disabled={!state.canUndo} onMouseDown={e=>e.preventDefault()} onClick={()=>editor.chain().focus().undo().run()}><Undo2 size={18}/></button>
-   <button className="icon-btn" aria-label="Ulangi" title="Ulangi" disabled={!state.canRedo} onMouseDown={e=>e.preventDefault()} onClick={()=>editor.chain().focus().redo().run()}><Redo2 size={18}/></button>
+  <div className="word-ribbon-row">
+   <div className="word-ribbon-group">
+    <button type="button" className="icon-btn" aria-label="Urungkan" title="Urungkan" disabled={!state.canUndo} onMouseDown={e=>e.preventDefault()} onClick={()=>editor.chain().focus().undo().run()}><Undo2 size={17}/></button>
+    <button type="button" className="icon-btn" aria-label="Ulangi" title="Ulangi" disabled={!state.canRedo} onMouseDown={e=>e.preventDefault()} onClick={()=>editor.chain().focus().redo().run()}><Redo2 size={17}/></button>
+   </div>
+   <div className="word-ribbon-group">
+    <label>Font<select aria-label="Font" value={state.style.fontFamily||base.font} onChange={e=>editor.chain().focus().setFontFamily(e.target.value).run()}>{letterFonts.map(font=><option key={font}>{font}</option>)}</select></label>
+    <label>Ukuran<select aria-label="Ukuran huruf (pt)" value={Number.parseFloat(state.style.fontSize)||base.fontSize} onChange={e=>editor.chain().focus().setFontSize(e.target.value+'pt').run()}>{[8,9,10,11,12,13,14,16,18,20,22,24,28,32,36].map(size=><option key={size}>{size}</option>)}</select></label>
+    {selectionButton('Tebal',state.bold,()=>editor.chain().focus().toggleBold().run(),<Bold size={16}/>)}
+    {selectionButton('Miring',state.italic,()=>editor.chain().focus().toggleItalic().run(),<Italic size={16}/>)}
+    {selectionButton('Garis bawah',state.underline,()=>editor.chain().focus().toggleUnderline().run(),<Underline size={16}/>)}
+    {selectionButton('Coret',state.strike,()=>editor.chain().focus().toggleStrike().run(),<Strikethrough size={16}/>)}
+   </div>
+   <div className="word-ribbon-group">
+    {selectionButton('Rata kiri',state.align==='left',()=>editor.chain().focus().setTextAlign('left').run(),<AlignLeft size={16}/>)}
+    {selectionButton('Rata tengah',state.align==='center',()=>editor.chain().focus().setTextAlign('center').run(),<AlignCenter size={16}/>)}
+    {selectionButton('Rata kanan',state.align==='right',()=>editor.chain().focus().setTextAlign('right').run(),<AlignRight size={16}/>)}
+    {selectionButton('Rata kanan kiri',state.align==='justify',()=>editor.chain().focus().setTextAlign('justify').run(),<AlignJustify size={16}/>)}
+    <label>Spasi baris<select aria-label="Spasi baris" value={state.para.lineSpacing??base.lineSpacing} onChange={e=>para('lineSpacing',Number(e.target.value))}>{[1,1.15,1.25,1.5,1.75,2].map(size=><option key={size} value={size}>{String(size).replace('.',',')}</option>)}</select></label>
+    <label>Sesudah (pt)<select aria-label="Spasi paragraf (pt)" value={state.para.paragraphSpacing??0} onChange={e=>para('paragraphSpacing',Number(e.target.value))}>{[0,3,6,9,12,18,24].map(size=><option key={size}>{size}</option>)}</select></label>
+   </div>
+   <div className="word-ribbon-group word-ribbon-zoom">
+    <label>Zoom<select aria-label="Zoom kertas" value={zoom} onChange={e=>onZoomChange(e.target.value)}><option value="fit">Sesuaikan</option>{[50,75,100,125,150].map(value=><option key={value} value={value}>{value}%</option>)}</select></label>
+   </div>
   </div>
-  <div className="word-ribbon-group">
-   <label>Font<select aria-label="Font" value={state.style.fontFamily||base.font} onChange={e=>editor.chain().focus().setFontFamily(e.target.value).run()}>{letterFonts.map(font=><option key={font}>{font}</option>)}</select></label>
-   <label>Ukuran<select aria-label="Ukuran huruf (pt)" value={Number.parseFloat(state.style.fontSize)||base.fontSize} onChange={e=>editor.chain().focus().setFontSize(e.target.value+'pt').run()}>{[8,9,10,11,12,13,14,16,18,20,22,24,28,32,36].map(size=><option key={size}>{size}</option>)}</select></label>
-   {selectionButton('Tebal',state.bold,()=>editor.chain().focus().toggleBold().run(),<Bold size={17}/>)}
-   {selectionButton('Miring',state.italic,()=>editor.chain().focus().toggleItalic().run(),<Italic size={17}/>)}
-   {selectionButton('Garis bawah',state.underline,()=>editor.chain().focus().toggleUnderline().run(),<Underline size={17}/>)}
-   {selectionButton('Coret',state.strike,()=>editor.chain().focus().toggleStrike().run(),<Strikethrough size={17}/>)}
-  </div>
-  <div className="word-ribbon-group">
-   {selectionButton('Rata kiri',state.align==='left',()=>editor.chain().focus().setTextAlign('left').run(),<AlignLeft size={17}/>)}
-   {selectionButton('Rata tengah',state.align==='center',()=>editor.chain().focus().setTextAlign('center').run(),<AlignCenter size={17}/>)}
-   {selectionButton('Rata kanan',state.align==='right',()=>editor.chain().focus().setTextAlign('right').run(),<AlignRight size={17}/>)}
-   {selectionButton('Rata kanan kiri',state.align==='justify',()=>editor.chain().focus().setTextAlign('justify').run(),<AlignJustify size={17}/>)}
-   <label>Spasi baris<select aria-label="Spasi baris" value={state.para.lineSpacing??base.lineSpacing} onChange={e=>para('lineSpacing',Number(e.target.value))}>{[1,1.15,1.25,1.5,1.75,2].map(size=><option key={size} value={size}>{String(size).replace('.',',')}</option>)}</select></label>
-   <label>Sesudah (pt)<select aria-label="Spasi paragraf (pt)" value={state.para.paragraphSpacing??0} onChange={e=>para('paragraphSpacing',Number(e.target.value))}>{[0,3,6,9,12,18,24].map(size=><option key={size}>{size}</option>)}</select></label>
-  </div>
-  <div className="word-ribbon-group">
-   {selectionButton('Kurangi indentasi',false,()=>para('indentLeftCm',Math.max(0,(state.para.indentLeftCm||0)-.5)),<IndentDecrease size={17}/>)}
-   {selectionButton('Tambah indentasi',false,()=>para('indentLeftCm',Math.min(8,(state.para.indentLeftCm||0)+.5)),<IndentIncrease size={17}/>)}
-   <label>Indent kiri (cm)<select aria-label="Indentasi kiri" value={state.para.indentLeftCm??0} onChange={e=>para('indentLeftCm',Number(e.target.value))}>{[0,.5,1,1.5,2,2.5,3,4,5,6,7,8].map(size=><option key={size}>{size}</option>)}</select></label>
-   <label>Baris pertama (cm)<select aria-label="Indentasi baris pertama" value={state.para.firstLineCm??0} onChange={e=>para('firstLineCm',Number(e.target.value))}>{[-1,-.5,0,.5,1,1.5,2,2.5].map(size=><option key={size}>{size}</option>)}</select></label>
-   <label>Indent kanan (cm)<select aria-label="Indentasi kanan" value={state.para.indentRightCm??0} onChange={e=>para('indentRightCm',Number(e.target.value))}>{[0,.5,1,1.5,2,2.5,3,4].map(size=><option key={size}>{size}</option>)}</select></label>
-   <label>Tab stop (cm)<select aria-label="Posisi tab (cm)" value={state.para.tabStopCm??base.tabStopCm} onChange={e=>para('tabStopCm',Number(e.target.value))}>{[2,2.5,3,3.5,4,4.5,5,5.5,6,7,8].map(size=><option key={size}>{size}</option>)}</select></label>
-   <button type="button" className="secondary tab-tool" onMouseDown={e=>e.preventDefault()} onClick={()=>{editor.commands.focus();editor.view.dispatch(editor.state.tr.insertText('\t'))}}>Tab ↹</button>
-   <button type="button" className="secondary tab-tool" onMouseDown={e=>e.preventDefault()} onClick={()=>reconcileColon(editor)}>Ratakan :</button>
-  </div>
-  <div className="word-ribbon-group word-ribbon-zoom">
-   <label>Zoom<select aria-label="Zoom kertas" value={zoom} onChange={e=>onZoomChange(e.target.value)}><option value="fit">Sesuaikan</option>{[50,75,100,125,150].map(value=><option key={value} value={value}>{value}%</option>)}</select></label>
+  <div className="word-ribbon-row">
+   <div className="word-ribbon-group">
+    {selectionButton('Kurangi indentasi',false,()=>para('indentLeftCm',Math.max(0,(state.para.indentLeftCm||0)-.5)),<IndentDecrease size={16}/>)}
+    {selectionButton('Tambah indentasi',false,()=>para('indentLeftCm',Math.min(8,(state.para.indentLeftCm||0)+.5)),<IndentIncrease size={16}/>)}
+    <label>Indent kiri (cm)<select aria-label="Indentasi kiri" value={state.para.indentLeftCm??0} onChange={e=>para('indentLeftCm',Number(e.target.value))}>{[0,.5,1,1.5,2,2.5,3,4,5,6,7,8].map(size=><option key={size}>{size}</option>)}</select></label>
+    <label>Baris pertama (cm)<select aria-label="Indentasi baris pertama" value={state.para.firstLineCm??0} onChange={e=>para('firstLineCm',Number(e.target.value))}>{[-1,-.5,0,.5,1,1.5,2,2.5].map(size=><option key={size}>{size}</option>)}</select></label>
+    <label>Indent kanan (cm)<select aria-label="Indentasi kanan" value={state.para.indentRightCm??0} onChange={e=>para('indentRightCm',Number(e.target.value))}>{[0,.5,1,1.5,2,2.5,3,4].map(size=><option key={size}>{size}</option>)}</select></label>
+    <label>Tab stop (cm)<select aria-label="Posisi tab (cm)" value={state.para.tabStopCm??base.tabStopCm} onChange={e=>para('tabStopCm',Number(e.target.value))}>{[2,2.5,3,3.5,4,4.5,5,5.5,6,7,8].map(size=><option key={size}>{size}</option>)}</select></label>
+   </div>
+   <div className="word-ribbon-group">
+    <button type="button" className="secondary tab-tool" onMouseDown={e=>e.preventDefault()} onClick={()=>{editor.commands.focus();editor.view.dispatch(editor.state.tr.insertText('\t'))}}>Tab ↹</button>
+    <button type="button" className="secondary tab-tool" onMouseDown={e=>e.preventDefault()} onClick={()=>reconcileColon(editor)}>Ratakan :</button>
+   </div>
   </div>
  </div>
 }

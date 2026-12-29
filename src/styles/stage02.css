@@ -702,11 +702,22 @@ label.secondary,
 .composer-top-strip{display:flex;align-items:center;justify-content:flex-start;margin-bottom:2px}
 .stage03-dialog .word-ribbon{
  display:flex;
+ flex-direction:column;
+ align-items:stretch;
+ gap:0;
+ padding:0;
+}
+.word-ribbon-row{
+ display:flex;
  flex-wrap:wrap;
  align-items:flex-end;
- justify-content:space-between;
- gap:8px 10px;
+ justify-content:flex-start;
+ gap:8px 12px;
  padding:8px 12px;
+}
+.word-ribbon-row+.word-ribbon-row{
+ border-top:1px solid var(--line);
+ background:var(--soft);
 }
 .stage03-dialog .word-ribbon label,
 .stage03-dialog .word-editor-navigation label{
@@ -731,13 +742,13 @@ label.secondary,
  flex-wrap:wrap;
  align-items:flex-end;
  gap:5px;
- padding:2px 10px 2px 0;
+ padding:0 12px 0 0;
  border-right:1px solid var(--line);
 }
 .stage03-dialog .word-ribbon-group:last-child{border-right:0;padding-right:0}
-.stage03-dialog .word-ribbon-zoom{margin-left:auto}
-.stage03-dialog .word-editor-navigation{padding:6px 12px;font-size:11.5px}
+.stage03-dialog .word-ribbon-zoom{margin-left:auto;border-left:1px solid var(--line);padding-left:12px;padding-right:0;border-right:0}
+.stage03-dialog .word-editor-navigation{padding:6px 12px;font-size:11.5px;border-top:1px solid var(--line)}
 @media(max-width:700px){
- .stage03-dialog .word-ribbon-zoom{margin-left:0}
+ .stage03-dialog .word-ribbon-zoom{margin-left:0;border-left:0;padding-left:0}
  .stage03-dialog .word-ribbon-group{border-right:0;padding-right:0}
 }
